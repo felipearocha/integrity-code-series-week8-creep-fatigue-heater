@@ -21,6 +21,10 @@ Deviation, noted 2027-01-01 after the split above was committed: Table 4 (proof 
 regime boundary) is not used. The src law takes the shorter of the two Table 7 branches, because the
 boundary rule misses one Table 8(a) entry and jumps at the boundary. For all 18 hold-out tests both
 rules pick the same branch, so the hold-out numbers do not depend on this choice.
+
+Added 2027-01-01, after the law was fixed and merged: Izuno et al. (2020) plate, Zhou et al. (2024) elbow and
+Wang et al. (2020) minimum rate. No criterion was set for them in advance, so they carry no verdict, and the
+verdict above is still on the 6 Shigeyama virgin tests alone.
 """
 
 import csv
@@ -55,6 +59,31 @@ def read(name):
 
 def hours(T_C, stress_MPa):
     return rupture_time(stress_MPa * 1e6, T_C + 273.15)
+
+
+def rate_per_h(T_C, stress_MPa):
+    return min_creep_rate(stress_MPa * 1e6, T_C + 273.15) * 3600.0
+
+
+def range_split(rows):
+    """Ratios (model / measured) of (T_C, stress, time) rows, inside and outside the validity range."""
+    split = {"inside": [], "outside": []}
+    for T, s, t in rows:
+        key = "outside" if is_extrapolated(s * 1e6, T + 273.15) else "inside"
+        split[key].append(hours(T, s) / t)
+    return split
+
+
+def rate_ratios():
+    """Model / measured minimum creep rate, and the measured rates [1/h], per source."""
+    sources = {"added, virgin plate (Izuno 2020)": [
+        (float(d["T_C"]), float(d["stress_MPa"]), float(d["min_rate_per_h"]))
+        for d in read("izuno2020_gr91_plate.csv")],
+        "added, virgin base metal (Wang 2020)": [
+        (float(d["T_C"]), float(d["stress_MPa"]), float(d["min_rate_pct_per_h"]) / 100.0)
+        for d in read("wang2020_gr91_rate.csv")]}
+    return {name: ([rate_per_h(T, s) / r for T, s, r in rows], [r for _, _, r in rows])
+            for name, rows in sources.items()}
 
 
 def product_pct(T_C, stress_MPa):
@@ -97,18 +126,18 @@ def sampled_range():
     return (560.0, 580.0, 620.0, 630.0), (lo, hi)
 
 
-def figure(groups, points, path):
-    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 5))
-    styles = ("ko", "bs", "r^", "gD")
-    for (name, ratios), style in zip(groups, styles):
+def figure(groups, points, rates, path):
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(18, 5.5))
+    styles = ("ko", "bs", "r^", "gD", "mv", "cX")
+    for (name, ratios), style in zip(groups, styles, strict=True):
         measured = points[name]
         a.loglog(measured, np.asarray(measured) * ratios, style, label=name, mfc="none"
                  if style == "ko" else None)
-    x = np.array((50.0, 3e5))
+    x = np.array((30.0, 6e5))
     a.plot(x, x, "k-", lw=0.8)
     a.plot(x, 2 * x, "k--", lw=0.6)
     a.plot(x, x / 2, "k--", lw=0.6)
-    a.set(xlim=x, xlabel="published rupture time [h]", ylabel="model rupture time [h]",
+    a.set(xlim=x, ylim=x, xlabel="published rupture time [h]", ylabel="model rupture time [h]",
           title="Rupture time (dashed: factor 2)")
     a.legend(fontsize=8)
     temps, (lo, hi) = sampled_range()
@@ -122,6 +151,15 @@ def figure(groups, points, path):
     b.set(xlabel="hoop stress [MPa]", ylabel="minimum rate x rupture time [%]",
           title="Consistency (dotted: extrapolated)", ylim=(0, 7))
     b.legend(fontsize=8)
+    for (name, (ratios, measured)), style in zip(rates.items(), ("mv", "c*")):
+        c.loglog(measured, np.asarray(measured) * ratios, style, label=name)
+    x = np.array((1e-7, 5e-4))
+    c.plot(x, x, "k-", lw=0.8)
+    c.plot(x, 2 * x, "k--", lw=0.6)
+    c.plot(x, x / 2, "k--", lw=0.6)
+    c.set(xlim=x, ylim=x, xlabel="published minimum creep rate [1/h]", ylabel="model rate [1/h]",
+          title="Minimum creep rate (dashed: factor 2)")
+    c.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=130)
     plt.close(fig)
@@ -136,6 +174,9 @@ def main(figure_path=HERE / "comparison.png"):
         sets[f"hold-out, {condition}"] = [
             (float(d["T_C"]), float(d["stress_MPa"]), float(d["time_h"]))
             for d in shigeyama if d["condition"] == condition]
+    for name, source in (("added, virgin plate (Izuno 2020)", "izuno2020_gr91_plate.csv"),
+                         ("added, aberrant elbow (Zhou 2024)", "zhou2024_p91_elbow.csv")):
+        sets[name] = [(float(d["T_C"]), float(d["stress_MPa"]), float(d["time_h"])) for d in read(source)]
     groups = {name: [hours(T, s) / t for T, s, t in rows] for name, rows in sets.items()}
     groups_all = [r for name, g in groups.items() if name.startswith("hold-out") for r in g]
     points = {name: [t for _, _, t in rows] for name, rows in sets.items()}
@@ -145,6 +186,27 @@ def main(figure_path=HERE / "comparison.png"):
         s = stats(ratios)
         print(f"{name:36s} {s['n']:3d} {s['mean']:7.2f} {s['median']:7.2f} {s['min']:6.2f}"
               f" {s['max']:7.2f} {s['factor2']:8.0%} {s['rms_log10']:9.2f}")
+
+    virgin = groups["hold-out, virgin"] + groups["added, virgin plate (Izuno 2020)"]
+    rates = rate_ratios()
+    print("\nBy validity range (is_extrapolated at the test state)   n  median    min     max  within x2")
+    for name, rows in [("virgin, both sources", sets["hold-out, virgin"] + sets["added, virgin plate (Izuno 2020)"]),
+                       *((k, v) for k, v in sets.items() if k.startswith(("hold-out, s", "hold-out, r", "added")))]:
+        for where, ratios in range_split(rows).items():
+            if not ratios:
+                print(f"{name:36s} {where:8s} 0")
+                continue
+            s = stats(ratios)
+            print(f"{name:36s} {where:8s} {s['n']:3d} {s['median']:7.2f} {s['min']:6.2f}"
+                  f" {s['max']:7.2f} {s['factor2']:8.0%}")
+    s = stats(virgin)
+    print(f"Virgin, both sources: mean {s['mean']:.2f}, median {s['median']:.2f}, no verdict")
+
+    print("\nminimum creep rate, model / published n    mean  median    min     max  within x2")
+    for name, (ratios, _) in rates.items():
+        s = stats(ratios)
+        print(f"{name:36s} {s['n']:3d} {s['mean']:7.2f} {s['median']:7.2f} {s['min']:6.2f}"
+              f" {s['max']:7.2f} {s['factor2']:8.0%}")
 
     print("\nHold-out tests one by one (material, condition, MPa, measured h, model h, ratio)")
     for d in shigeyama:
@@ -167,7 +229,13 @@ def main(figure_path=HERE / "comparison.png"):
     print(f"Design point ({design:.1f} MPa, {T_design:.0f} C): rupture {hours(T_design, design):.3g} h,"
           f" rate x time {product_pct(T_design, design):.2f} %,"
           f" extrapolated: {is_extrapolated(design * 1e6, config.DESIGN_TEMPERATURE)}")
-    figure(list(groups.items()), points, figure_path)
+    for T in (580.0, 600.0):
+        lo_s, hi_s = 30.0, 335.0
+        for _ in range(60):  # bisection: rupture time falls with stress
+            mid = 0.5 * (lo_s + hi_s)
+            lo_s, hi_s = (mid, hi_s) if hours(T, mid) > 1e5 else (lo_s, mid)
+        print(f"Stress for 100,000 h mean rupture at {T:.0f} C: {mid:.1f} MPa ({mid / design:.1f} x design)")
+    figure(list(groups.items()), points, rates, figure_path)
     return groups
 
 

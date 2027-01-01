@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Comparison data found after the law was fixed: 15 rupture times and minimum rates from a virgin Gr.91 plate (median model/measured 1.08 and 0.81), 9 rupture times from an aberrant service-exposed P91 elbow (over-predicted 23 to 513 times) and one base metal rate point. No model constant changed
+- `compare.py` prints the inside/outside validity split and the stress for 100,000 h at 580 and 600 C
+
 ### Changed (results differ from v1.0.1)
 - Minimum creep rate and rupture time are now the NIMS 2025 Grade T91 tube regressions (Kimura et al. 2025, Tables 7 and 9), replacing the Norton law (median 51x high against those data) and the three-anchor Larson-Miller fit. Of the two stress-regime branches the more damaging is used
 - API: `norton_creep_rate` -> `min_creep_rate`, `rupture_time_api530` -> `rupture_time`, `integrate_creep_norton` -> `integrate_creep_min_rate`; `larson_miller_parameter` and `rupture_stress_from_lmp` removed
