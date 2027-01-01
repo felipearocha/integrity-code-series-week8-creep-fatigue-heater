@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (results differ from v1.0.1)
+- Minimum creep rate and rupture time are now the NIMS 2025 Grade T91 tube regressions (Kimura et al. 2025, Tables 7 and 9), replacing the Norton law (median 51x high against those data) and the three-anchor Larson-Miller fit. Of the two stress-regime branches the more damaging is used
+- API: `norton_creep_rate` -> `min_creep_rate`, `rupture_time_api530` -> `rupture_time`, `integrate_creep_norton` -> `integrate_creep_min_rate`; `larson_miller_parameter` and `rupture_stress_from_lmp` removed
+- States outside 500-700 C, 30-335 MPa or 100-100,000 h rupture are flagged as extrapolated. The design point is one of them
+- Hold-out against 18 independent rupture tests, criterion fixed beforehand: virgin median 0.85, 4 of 6 within a factor of 2 (met, no margin); service-exposed 2 to 10 times long
+
+The archived release (v1.0.1, Zenodo) predates this change and carries the previous creep laws.
+
+| Published result | Previous | New |
+|---|---|---|
+| Design (580 C, 5 MPa): D_creep | 0.043 | 0.016 |
+| Design: headroom to the envelope | 22x | 61x |
+| Design: predicted rupture time | 2.4 million h | 6.4 million h (extrapolated) |
+| Hot spot +40 C: D_creep | 0.647 | 0.268 |
+| Hot spot: headroom to the envelope | 1.5x | 3.5x |
+| Creep damage ratio, hot spot / design | 15x | 17x |
+| Envelope crossed at 100,000 h | +46 C (626 C) | +59 C (639 C) |
+| D_fatigue, design and hot spot | 0.006 | 0.006 |
+| Sweep samples surviving 100,000 h | 77% | 88% |
+| Failures: envelope / strain limit (of 2,000) | 205 / 252 | 245 / 0 |
+| Spearman: temperature, pressure, wall | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
+| Spearman: delta T, cycles per year | -0.03, 0.00 | -0.01, -0.04 |
+| Surrogate held-out R2 (log life) | 0.952 | 0.943 |
+| Omega branch failure time | 36,300 h | 36,300 h |
+
 ### Fixed
 - `simulate_tube_life`: a failed run reported 0 h and zeroed the last history entry. Omega baseline 0 h -> 36,300 h. All 457 failed sweep samples had 0 h life and 100% wall loss.
 - `omega_rupture_strain` -> `omega_characteristic_strain`: 1/Omega is reached at 0.632 t_r, it is not a rupture strain
@@ -18,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docstring of `omega_creep_rate`: `T` and `sigma` are not used
 
 ### Added
-- `validation/measured/`: rupture time and minimum creep rate against published Grade 91 data (NIMS 2025, Shigeyama et al. 2024). The Norton anchor is not reproduced (58x high at 100 MPa, 600 C) and the Norton and Larson-Miller routes are not mutually consistent. Constants unchanged
+- `validation/measured/`: rupture time and minimum creep rate against published Grade 91 data (NIMS 2025, Shigeyama et al. 2024)
 - `run_all.py` and `src/visualization.py`: every figure in `assets/` now comes from computed results and is regenerated
 
 ### Changed

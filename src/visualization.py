@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-from . import config, creep_fatigue, fatigue, oxidation
+from . import config, creep_engine, creep_fatigue, fatigue, oxidation
 from .tube_model import simulate_tube_life
 
 NAVY, RED, TEAL, GREY = "#1a3a5c", "#8b2318", "#2a7d7a", "#777777"
@@ -47,22 +47,22 @@ def life_grid(n=25):
     return T - 273.15, P / 1e6, life
 
 
-def plot_hero(norton, omega, grid, out):
-    """Stress and wall, Norton vs Omega strain, damage path, life map."""
+def plot_hero(design, omega, grid, out):
+    """Stress and wall, NIMS-rate vs Omega strain, damage path, life map."""
     fig, axs = plt.subplots(2, 2, figsize=(11, 8.5), constrained_layout=True)
     a = axs[0, 0]
-    a.plot(norton.times_hours / 1e3, norton.hoop_stress / 1e6, color=NAVY)
+    a.plot(design.times_hours / 1e3, design.hoop_stress / 1e6, color=NAVY)
     a.set(xlabel="Time [1000 h]", ylabel="Hoop stress [MPa]", title="(a) Wall thinning feedback")
     b = a.twinx()
-    b.plot(norton.times_hours / 1e3, norton.wall_thickness * 1e3, "--", color=TEAL)
+    b.plot(design.times_hours / 1e3, design.wall_thickness * 1e3, "--", color=TEAL)
     b.set_ylabel("Wall thickness [mm]")
     b.grid(False)
 
     a = axs[0, 1]
-    # Norton strain is tiny at 580 C, so its curve hugs zero: print the end value
-    a.plot(norton.times_hours / 1e3, norton.creep_strain * 100, color=NAVY,
-           label=f"Norton ({norton.creep_strain[-1] * 100:.3f} % at "
-                 f"{norton.times_hours[-1]:,.0f} h)")
+    # Strain is tiny at 580 C, so its curve hugs zero: print the end value
+    a.plot(design.times_hours / 1e3, design.creep_strain * 100, color=NAVY,
+           label=f"NIMS T91 rate ({design.creep_strain[-1] * 100:.3f} % at "
+                 f"{design.times_hours[-1]:,.0f} h)")
     a.plot(omega.times_hours / 1e3, omega.creep_strain * 100, "--", color=RED,
            label="Omega ([ASSUMED] constants)")
     # The Omega run stops when it reaches the strain failure criterion
@@ -78,8 +78,8 @@ def plot_hero(norton, omega, grid, out):
 
     a = axs[1, 0]
     _envelope(a)
-    a.plot(norton.D_fatigue, norton.D_creep, color=NAVY, label="Design trajectory")
-    a.plot(norton.D_fatigue[-1], norton.D_creep[-1], "o", color=NAVY)
+    a.plot(design.D_fatigue, design.D_creep, color=NAVY, label="Design trajectory")
+    a.plot(design.D_fatigue[-1], design.D_creep[-1], "o", color=NAVY)
     a.set(xlabel="Fatigue damage $D_f$", ylabel="Creep damage $D_c$",
           title="(c) Interaction diagram", xlim=(0, 0.2), ylim=(0, 1.05))
     a.legend()
@@ -89,6 +89,12 @@ def plot_hero(norton, omega, grid, out):
     c = a.contourf(T_C, P_MPa, life / 1e3, levels=np.linspace(0, 100, 11), cmap="RdYlGn")
     a.plot(config.DESIGN_TEMPERATURE - 273.15, config.INTERNAL_PRESSURE / 1e6, "X",
            color="k", ms=11, label="Design point")
+    # Region of the source's data: inside the dashed line nothing is extrapolated
+    extrapolated = [[creep_engine.is_extrapolated(creep_engine.hoop_stress_thin_wall(
+        p * 1e6, config.TUBE_OD, config.TUBE_WT_NOMINAL), t + 273.15) for t in T_C] for p in P_MPa]
+    a.contour(T_C, P_MPa, np.array(extrapolated, float), levels=[0.5], colors="k",
+              linestyles="--")
+    a.plot([], [], "k--", label="Beyond data left of line")
     a.set(xlabel="Temperature [°C]", ylabel="Pressure [MPa]", title="(d) Tube life")
     a.grid(False)
     a.legend(loc="lower left")
@@ -179,6 +185,11 @@ def plot_heatmap(out, n=29):
                    extend="max")
     a.set(xlabel="Time [1000 h]", ylabel="Temperature [°C]", title="Creep damage fraction")
     a.grid(False)
+    sigma = creep_engine.hoop_stress_thin_wall(
+        config.INTERNAL_PRESSURE, config.TUBE_OD, config.TUBE_WT_NOMINAL)
+    if all(creep_engine.is_extrapolated(sigma, Ti) for Ti in T):
+        a.set_title(f"Creep damage fraction at {sigma / 1e6:.1f} MPa\n"
+                    "(all rupture times here exceed the 100,000 h of the data)")
     fig.colorbar(c, ax=a, label="$D_c$ [-] (blank after failure)")
     _save(fig, out, "spatiotemporal_heatmap.png")
 
@@ -208,14 +219,14 @@ def plot_gif(design, hot, out, frames=50):
     plt.close(fig)
 
 
-def plot_all(out, norton, omega, hot, life_hours, corr, parity, importance):
+def plot_all(out, design, omega, hot, life_hours, corr, parity, importance):
     """Write every figure in assets/ to the folder `out`."""
     _style()
-    plot_hero(norton, omega, life_grid(), out)
+    plot_hero(design, omega, life_grid(), out)
     plot_fatigue_curve(out)
     plot_oxide(out)
     plot_life_distribution(life_hours, out)
     plot_tornado(corr, out)
     plot_surrogate(*parity, importance, out)
     plot_heatmap(out)
-    plot_gif(norton, hot, out)
+    plot_gif(design, hot, out)

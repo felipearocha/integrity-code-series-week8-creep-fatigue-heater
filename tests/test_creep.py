@@ -1,40 +1,43 @@
 """
 Comprehensive test suite for src/creep_engine.py.
 
-Tests Norton power-law creep, Larson-Miller parameter, Omega method, hoop stress,
+Tests the NIMS minimum creep rate and rupture time, Omega method, hoop stress,
 and integration routines. Includes edge cases, physics monotonicity, and known benchmarks.
 """
+
+import csv
+import os
 
 import pytest
 import numpy as np
 
 
-class TestNortonCreepRate:
-    """Tests for Norton creep rate formula."""
+class TestMinCreepRate:
+    """Tests for the minimum creep rate."""
 
     def test_zero_stress_gives_zero_rate(self, creep_engine):
         """Zero applied stress should give zero creep rate."""
-        rate = creep_engine.norton_creep_rate(sigma=0.0, T=873.15)
+        rate = creep_engine.min_creep_rate(sigma=0.0, T=873.15)
         assert rate == 0.0, "Zero stress must give zero creep rate"
 
     def test_negative_stress_gives_zero_rate(self, creep_engine):
         """Negative stress is unphysical and should return zero."""
-        rate = creep_engine.norton_creep_rate(sigma=-1.0e6, T=873.15)
+        rate = creep_engine.min_creep_rate(sigma=-1.0e6, T=873.15)
         assert rate == 0.0
 
     def test_zero_temperature_gives_zero_rate(self, creep_engine):
         """Zero absolute temperature is unphysical, returns zero."""
-        rate = creep_engine.norton_creep_rate(sigma=1.0e8, T=0.0)
+        rate = creep_engine.min_creep_rate(sigma=1.0e8, T=0.0)
         assert rate == 0.0
 
     def test_negative_temperature_gives_zero_rate(self, creep_engine):
         """Negative absolute temperature is unphysical, returns zero."""
-        rate = creep_engine.norton_creep_rate(sigma=1.0e8, T=-100.0)
+        rate = creep_engine.min_creep_rate(sigma=1.0e8, T=-100.0)
         assert rate == 0.0
 
     def test_positive_stress_positive_rate(self, creep_engine):
         """Positive stress and temperature must give positive rate."""
-        rate = creep_engine.norton_creep_rate(sigma=100.0e6, T=873.15)
+        rate = creep_engine.min_creep_rate(sigma=100.0e6, T=873.15)
         assert rate > 0.0, "Positive stress must give positive rate"
 
     def test_rate_increases_with_temperature(self, creep_engine, config):
@@ -43,204 +46,97 @@ class TestNortonCreepRate:
         T_high = 923.15  # 650 C
         sigma = 100.0e6  # 100 MPa
 
-        rate_low = creep_engine.norton_creep_rate(sigma, T_low)
-        rate_high = creep_engine.norton_creep_rate(sigma, T_high)
+        rate_low = creep_engine.min_creep_rate(sigma, T_low)
+        rate_high = creep_engine.min_creep_rate(sigma, T_high)
 
         assert rate_high > rate_low, "Rate must increase with temperature"
         assert rate_high / rate_low > 10.0, "Temperature dependence should be strong"
 
     def test_rate_increases_with_stress(self, creep_engine):
-        """Creep rate increases with applied stress (power law)."""
-        sigma_low = 50.0e6   # 50 MPa
-        sigma_high = 200.0e6  # 200 MPa
-        T = 873.15
+        """Creep rate increases with applied stress, across both stress regimes."""
+        rates = [creep_engine.min_creep_rate(s * 1e6, 873.15) for s in range(30, 340, 5)]
+        assert all(b > a for a, b in zip(rates, rates[1:]))
+        assert rates[-1] / rates[0] > 100.0
 
-        rate_low = creep_engine.norton_creep_rate(sigma_low, T)
-        rate_high = creep_engine.norton_creep_rate(sigma_high, T)
-
-        assert rate_high > rate_low, "Rate must increase with stress"
-        # With n=10.5, ratio should be (200/50)^10.5 = 4^10.5 ≈ 1e6
-        assert rate_high / rate_low > 100.0, "Stress exponent should be high (n~10.5)"
-
-    def test_stress_exponent_sensitivity(self, creep_engine, config):
-        """Test sensitivity to Norton stress exponent."""
-        T = 873.15
-        n = config.NORTON_N
-
-        # Stress effect should be n-th power
-        sigma1 = 100.0e6
-        sigma2 = 150.0e6  # 1.5x increase
-
-        rate1 = creep_engine.norton_creep_rate(sigma1, T)
-        rate2 = creep_engine.norton_creep_rate(sigma2, T)
-
-        ratio_actual = rate2 / rate1
-        ratio_expected = (sigma2 / sigma1) ** n
-
-        assert abs(ratio_actual - ratio_expected) / ratio_expected < 0.01, \
-            "Stress exponent must match Norton n parameter"
-
-    def test_known_benchmark_rate(self, creep_engine, config):
-        """Test at known benchmark: 873K/100MPa should give ~1e-8/s."""
-        T = 873.15  # 600 C
-        sigma = 100.0e6  # 100 MPa
-        rate = creep_engine.norton_creep_rate(sigma, T)
-
-        # Expect rate ~1e-8 /s, the point A was set from
-        assert 1.0e-9 < rate < 1.0e-7, \
-            f"Rate at 873K/100MPa should be ~1e-8/s, got {rate:.3e}"
+    def test_known_benchmark_rate(self, creep_engine):
+        """Table 9, low-stress branch, 100 MPa and 600 C (L = 2):
+        (-32870.88 + 883.0962 * 2 + 1069.077 * 4) / 873.15 + 26.51684 = -4.2092,
+        10^-4.2092 %/h = 6.178e-5 %/h = 1.716e-10 /s.
+        """
+        rate = creep_engine.min_creep_rate(100.0e6, 873.15)
+        assert rate == pytest.approx(1.716e-10, rel=0.002)
 
 
-class TestLarsonMillerParameter:
-    """Tests for Larson-Miller parameter computation."""
-
-    def test_correct_formula(self, creep_engine, config):
-        """LMP = T * (C + log10(t_r))."""
-        T = 873.15
-        t_r = 1000.0  # 1000 hours
-        lmp = creep_engine.larson_miller_parameter(T, t_r)
-
-        expected = T * (config.LMP_C + np.log10(t_r))
-        assert abs(lmp - expected) < 1.0, "LMP formula must be T*(C + log10(t_r))"
-
-    def test_positive_time_required(self, creep_engine):
-        """Rupture time must be positive."""
-        with pytest.raises(ValueError):
-            creep_engine.larson_miller_parameter(873.15, t_r=-100.0)
-
-    def test_zero_time_raises(self, creep_engine):
-        """Zero rupture time must raise error."""
-        with pytest.raises(ValueError):
-            creep_engine.larson_miller_parameter(873.15, t_r=0.0)
-
-    def test_lmp_increases_with_temperature(self, creep_engine):
-        """LMP increases monotonically with temperature at fixed time."""
-        t_r = 1000.0
-        T1 = 823.15
-        T2 = 923.15
-
-        lmp1 = creep_engine.larson_miller_parameter(T1, t_r)
-        lmp2 = creep_engine.larson_miller_parameter(T2, t_r)
-
-        assert lmp2 > lmp1, "LMP must increase with temperature"
-
-    def test_lmp_increases_with_time(self, creep_engine):
-        """LMP increases with rupture time at fixed temperature."""
-        T = 873.15
-        t_r1 = 100.0
-        t_r2 = 10000.0
-
-        lmp1 = creep_engine.larson_miller_parameter(T, t_r1)
-        lmp2 = creep_engine.larson_miller_parameter(T, t_r2)
-
-        assert lmp2 > lmp1, "LMP must increase with time"
-
-    def test_known_values(self, creep_engine, config):
-        """Test LMP at reference conditions."""
-        # At 873K and 100 hours:
-        T = 873.15
-        t_r = 100.0
-        lmp = creep_engine.larson_miller_parameter(T, t_r)
-
-        # LMP = 873.15 * (20 + log10(100)) = 873.15 * (20 + 2) = 19212.3
-        expected = T * (config.LMP_C + np.log10(t_r))
-        assert abs(lmp - expected) < 0.1
+def _table_8a():
+    path = os.path.join(os.path.dirname(__file__), "..", "validation", "measured",
+                        "nims2025_tube_rupture.csv")
+    with open(path, encoding="utf-8") as f:
+        return [(float(r["T_C"]), float(r["stress_MPa"]), float(r["time_h"]))
+                for r in csv.DictReader(line for line in f if not line.startswith("#"))]
 
 
-class TestRuptureStressFromLMP:
-    """Tests for rupture stress computation from LMP."""
+class TestNimsLaw:
+    """Constants and behaviour of the sourced laws (Kimura et al. 2025)."""
 
-    def test_returns_positive_stress(self, creep_engine):
-        """Rupture stress must be positive."""
-        lmp = 20000.0
-        sigma = creep_engine.rupture_stress_from_lmp(lmp)
-        assert sigma > 0.0, "Rupture stress must be positive"
+    def test_coefficients_as_printed(self, config):
+        """Table 7 (rupture) and Table 9 (minimum rate), T91 tube."""
+        assert config.NIMS_RUPTURE == {
+            "high": (36.09361, (76585.99, -48998.33, 22598.75, -4144.382)),
+            "low": (20.77372, (27710.36, -1369.25, -734.7882)),
+        }
+        assert config.NIMS_RATE == {
+            "high": (-43.25105, (-48063.72, -3456.799, 2890.537, 180.478)),
+            "low": (-26.51684, (-32870.88, 883.0962, 1069.077)),
+        }
 
-    def test_monotonically_decreasing_with_lmp(self, creep_engine):
-        """Higher LMP (longer time at higher T) = lower stress."""
-        lmp1 = 18000.0  # Lower LMP
-        lmp2 = 22000.0  # Higher LMP
+    def test_returns_every_table_8a_strength(self, creep_engine):
+        """All 33 T91 tube strengths of Table 8(a), 500 to 700 C, printed to 1 MPa."""
+        rows = _table_8a()
+        assert len(rows) == 33
+        for T_C, stress, hours in rows:
+            t = creep_engine.rupture_time(stress * 1e6, T_C + 273.15)
+            assert t == pytest.approx(hours, rel=0.07), (T_C, stress, hours)
 
-        sigma1 = creep_engine.rupture_stress_from_lmp(lmp1)
-        sigma2 = creep_engine.rupture_stress_from_lmp(lmp2)
+    def test_monkman_grant_consistency(self, creep_engine):
+        """Rate x rupture time follows the Table 3 line, log10 t_r = 0.9594725
+        - 0.8301514 log10(rate %/h), within twice its SEE of 0.091, everywhere in range."""
+        checked = 0
+        for T in range(773, 974, 5):
+            for s in range(30, 336, 2):
+                if creep_engine.is_extrapolated(s * 1e6, T):
+                    continue
+                rate = creep_engine.min_creep_rate(s * 1e6, T) * 3.6e5  # %/h
+                t_r = creep_engine.rupture_time(s * 1e6, T)
+                assert abs(np.log10(t_r) - 0.9594725 + 0.8301514 * np.log10(rate)) < 0.182
+                assert 1.3 < rate * t_r < 6.3  # percent, as at the Table 8(a) strengths
+                checked += 1
+        assert checked > 500
 
-        assert sigma1 > sigma2, "Rupture stress must decrease with LMP"
+    def test_design_point_is_extrapolated(self, creep_engine):
+        """42.5 MPa, 580 C ruptures at millions of hours; the source stops at 1e5."""
+        assert creep_engine.rupture_time(42.5e6, 853.15) > 1.0e6
+        assert creep_engine.is_extrapolated(42.5e6, 853.15)
 
-    def test_known_reference_points(self, creep_engine, config):
-        """Test at known reference points from API 530 / NIMS data."""
-        # These are approximate anchor points from the configuration
-        lmp_ref = 19000.0
-        sigma_ref = creep_engine.rupture_stress_from_lmp(lmp_ref)
-
-        # Should be in physically reasonable range (50-400 MPa for 9Cr-1Mo)
-        assert 50.0e6 < sigma_ref < 400.0e6, \
-            f"Rupture stress {sigma_ref/1e6:.1f} MPa outside typical range"
-
-    def test_lmp_range_validity(self, creep_engine):
-        """Test over typical 9Cr-1Mo LMP range (15000-30000)."""
-        lmps = np.linspace(15000, 30000, 10)
-        stresses = [creep_engine.rupture_stress_from_lmp(lmp) for lmp in lmps]
-
-        # All should be positive
-        assert all(s > 0 for s in stresses)
-        # Should be monotonically decreasing
-        assert all(stresses[i] > stresses[i+1] for i in range(len(stresses)-1))
+    def test_validity_limits(self, creep_engine):
+        assert not creep_engine.is_extrapolated(100.0e6, 873.15)
+        assert creep_engine.is_extrapolated(100.0e6, 760.0)  # below 500 C
+        assert creep_engine.is_extrapolated(29.0e6, 923.15)  # below 30 MPa
+        assert creep_engine.is_extrapolated(300.0e6, 923.15)  # rupture under 100 h
 
 
-class TestRuptureTimeAPI530:
-    """Tests for rupture time estimation using API 530 LMP method."""
+class TestRuptureTime:
+    """Behaviour of the mean rupture time."""
 
-    def test_returns_positive_time(self, creep_engine):
-        """Rupture time must be positive."""
-        sigma = 100.0e6  # 100 MPa
-        T = 873.15  # 600 C
-        t_r = creep_engine.rupture_time_api530(sigma, T)
-        assert t_r > 0.0, "Rupture time must be positive"
-
-    def test_physically_reasonable_values(self, creep_engine):
-        """Rupture times should be physically realistic."""
-        sigma = 100.0e6
-        T = 873.15
-        t_r = creep_engine.rupture_time_api530(sigma, T)
-
-        # For 9Cr-1Mo at 100 MPa/600C, expect ~1000-100000 hours
-        assert 10.0 < t_r < 1.0e6, \
-            f"Rupture time {t_r:.1f} h outside expected range"
+    def test_zero_stress_never_ruptures(self, creep_engine):
+        assert creep_engine.rupture_time(0.0, 873.15) == np.inf
 
     def test_higher_temperature_shorter_life(self, creep_engine):
-        """Higher temperature should give shorter rupture time."""
-        sigma = 100.0e6
-        T_low = 823.15  # 550 C
-        T_high = 923.15  # 650 C
-
-        t_r_low = creep_engine.rupture_time_api530(sigma, T_low)
-        t_r_high = creep_engine.rupture_time_api530(sigma, T_high)
-
-        assert t_r_high < t_r_low, "Higher T must reduce rupture time"
+        assert creep_engine.rupture_time(100.0e6, 923.15) < creep_engine.rupture_time(100.0e6, 823.15)
 
     def test_higher_stress_shorter_life(self, creep_engine):
-        """Higher stress should give shorter rupture time."""
-        T = 873.15
-        sigma_low = 50.0e6   # 50 MPa
-        sigma_high = 200.0e6  # 200 MPa
-
-        t_r_low = creep_engine.rupture_time_api530(sigma_low, T)
-        t_r_high = creep_engine.rupture_time_api530(sigma_high, T)
-
-        assert t_r_high < t_r_low, "Higher stress must reduce rupture time"
-
-    def test_consistency_with_lmp(self, creep_engine, config):
-        """Result should be consistent with LMP computation."""
-        sigma = 100.0e6
-        T = 873.15
-        t_r = creep_engine.rupture_time_api530(sigma, T)
-
-        # Compute LMP from the returned rupture time
-        lmp_computed = creep_engine.larson_miller_parameter(T, t_r)
-
-        # This should approximately match the LMP corresponding to sigma
-        # (round-trip consistency)
-        assert lmp_computed > 10000.0, "LMP should be in expected range"
+        for T in (773.15, 873.15, 973.15):
+            times = [creep_engine.rupture_time(s * 1e6, T) for s in range(20, 450, 5)]
+            assert all(b < a for a, b in zip(times, times[1:]))
 
 
 class TestOmegaCreepRate:
@@ -376,8 +272,8 @@ class TestHoopStress:
         assert sigma2 > sigma1, "Stress should increase with OD"
 
 
-class TestNortonIntegration:
-    """Tests for Norton creep integration routine."""
+class TestMinRateIntegration:
+    """Tests for minimum-rate creep integration routine."""
 
     def test_integration_runs_without_error(self, creep_engine):
         """Basic integration should complete."""
@@ -390,7 +286,7 @@ class TestNortonIntegration:
         def sigma_func(t, eps):
             return sigma_const
 
-        times, strains, rates = creep_engine.integrate_creep_norton(
+        times, strains, rates = creep_engine.integrate_creep_min_rate(
             sigma_func, T, dt_s, total_time_s
         )
 
@@ -408,7 +304,7 @@ class TestNortonIntegration:
         def sigma_func(t, eps):
             return sigma_const
 
-        times, strains, rates = creep_engine.integrate_creep_norton(
+        times, strains, rates = creep_engine.integrate_creep_min_rate(
             sigma_func, T, dt_s, total_time_s
         )
 
@@ -427,7 +323,7 @@ class TestNortonIntegration:
         def sigma_func(t, eps):
             return sigma_const
 
-        times, strains, rates = creep_engine.integrate_creep_norton(
+        times, strains, rates = creep_engine.integrate_creep_min_rate(
             sigma_func, T, dt_s, total_time_s, max_strain=max_strain
         )
 
@@ -445,7 +341,7 @@ class TestNortonIntegration:
         def sigma_func(t, eps):
             return sigma_const
 
-        times, strains, rates = creep_engine.integrate_creep_norton(
+        times, strains, rates = creep_engine.integrate_creep_min_rate(
             sigma_func, T, dt_s, total_time_s
         )
 
@@ -461,7 +357,7 @@ class TestNortonIntegration:
         def sigma_func(t, eps):
             return sigma_const
 
-        times, strains, rates = creep_engine.integrate_creep_norton(
+        times, strains, rates = creep_engine.integrate_creep_min_rate(
             sigma_func, T, dt_s, total_time_s
         )
 
@@ -558,8 +454,8 @@ class TestOmegaIntegration:
 class TestIntegrationMonotonicity:
     """Physics monotonicity checks for integrations."""
 
-    def test_temperature_monotonicity_norton(self, creep_engine):
-        """Higher temperature should accelerate Norton creep."""
+    def test_temperature_monotonicity_min_rate(self, creep_engine):
+        """Higher temperature should accelerate creep."""
         dt_s = 100.0
         total_time_s = 5000.0
         sigma_const = 100.0e6
@@ -567,11 +463,11 @@ class TestIntegrationMonotonicity:
             return sigma_const
         max_strain = 0.01
 
-        times_low, strains_low, _ = creep_engine.integrate_creep_norton(
+        times_low, strains_low, _ = creep_engine.integrate_creep_min_rate(
             sigma_func, T=823.15, dt_s=dt_s, total_time_s=total_time_s,
             max_strain=max_strain
         )
-        times_high, strains_high, _ = creep_engine.integrate_creep_norton(
+        times_high, strains_high, _ = creep_engine.integrate_creep_min_rate(
             sigma_func, T=923.15, dt_s=dt_s, total_time_s=total_time_s,
             max_strain=max_strain
         )
@@ -580,8 +476,8 @@ class TestIntegrationMonotonicity:
         assert strains_high[-1] > strains_low[-1], \
             "Higher T should produce more creep strain"
 
-    def test_stress_monotonicity_norton(self, creep_engine):
-        """Higher stress should accelerate Norton creep."""
+    def test_stress_monotonicity_min_rate(self, creep_engine):
+        """Higher stress should accelerate creep."""
         dt_s = 100.0
         total_time_s = 10000.0
         T = 873.15
@@ -596,10 +492,10 @@ class TestIntegrationMonotonicity:
         def sigma_func_high(t, eps):
             return sigma_high
 
-        times_low, strains_low, _ = creep_engine.integrate_creep_norton(
+        times_low, strains_low, _ = creep_engine.integrate_creep_min_rate(
             sigma_func_low, T, dt_s, total_time_s, max_strain=max_strain
         )
-        times_high, strains_high, _ = creep_engine.integrate_creep_norton(
+        times_high, strains_high, _ = creep_engine.integrate_creep_min_rate(
             sigma_func_high, T, dt_s, total_time_s, max_strain=max_strain
         )
 

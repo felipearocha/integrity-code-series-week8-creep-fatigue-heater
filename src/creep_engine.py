@@ -1,9 +1,9 @@
 """
-Creep engine: Norton power-law, Larson-Miller, and MPC Omega.
+Creep engine: NIMS Grade T91 rupture time and minimum creep rate, and MPC Omega.
 
 Governing equations:
-  Norton:  d(eps_cr)/dt = A * sigma^n * exp(-Q / (R*T))
-  LMP:     T * (C + log10(t_r)) = f(sigma)
+  Rupture: T * (C + log10(t_r)) = f(sigma)          (Larson-Miller, config.NIMS_RUPTURE)
+  Rate:    T * (C + log10(rate)) = g(sigma)         (config.NIMS_RATE)
   Omega:   eps_dot = eps_dot_0 * exp(Omega * eps_cr)  [API 579-1 Part 10]
 """
 
@@ -11,108 +11,48 @@ import numpy as np
 from . import config
 
 
-def norton_creep_rate(sigma: float, T: float) -> float:
+def _nims(table: dict, sigma: float, T: float) -> dict:
+    """log10(y) of each stress-regime branch of a NIMS regression (sigma [Pa], T [K])."""
+    L = np.log10(sigma / 1.0e6)
+    return {regime: sum(b * L**i for i, b in enumerate(coeff)) / T - C
+            for regime, (C, coeff) in table.items()}
+
+
+def rupture_time(sigma: float, T: float) -> float:
     """
-    Steady-state (secondary) creep strain rate via Norton power law.
+    Mean rupture time [hours] of Grade T91 tube at stress sigma [Pa] and T [K].
 
-    Parameters
-    ----------
-    sigma : float
-        Applied stress [Pa]. Must be > 0.
-    T : float
-        Temperature [K]. Must be > 0.
+    The source splits the two regimes at 50 % of the 0.2 % proof stress. Applied
+    literally (its Table 4) that misses one Table 8(a) entry and jumps at the
+    boundary. The shorter of the two branch times is used here: it returns every
+    Table 8(a) entry and is continuous in stress.
 
-    Returns
-    -------
-    float
-        Creep strain rate [1/s].
+    Returns inf for zero stress. Use is_extrapolated() to check the range.
+    """
+    if sigma <= 0.0 or T <= 0.0:
+        return np.inf
+    return float(10.0 ** min(_nims(config.NIMS_RUPTURE, sigma, T).values()))
+
+
+def min_creep_rate(sigma: float, T: float) -> float:
+    """
+    Minimum (secondary) creep rate [1/s] of Grade T91 tube, sigma [Pa], T [K].
+
+    The larger of the two branch rates, the counterpart of the shorter rupture time.
     """
     if sigma <= 0.0 or T <= 0.0:
         return 0.0
-    rate = (config.NORTON_A
-            * (sigma ** config.NORTON_N)
-            * np.exp(-config.NORTON_Q / (config.R_GAS * T)))
-    return rate
+    pct_per_h = 10.0 ** max(_nims(config.NIMS_RATE, sigma, T).values())
+    return float(pct_per_h / 100.0 / 3600.0)
 
 
-def larson_miller_parameter(T: float, t_r: float) -> float:
-    """
-    Compute Larson-Miller Parameter.
-
-    Parameters
-    ----------
-    T : float
-        Temperature [K].
-    t_r : float
-        Rupture time [hours]. Must be > 0.
-
-    Returns
-    -------
-    float
-        LMP value [K].
-    """
-    if t_r <= 0.0:
-        raise ValueError("Rupture time must be positive.")
-    return T * (config.LMP_C + np.log10(t_r))
-
-
-def rupture_stress_from_lmp(lmp: float) -> float:
-    """
-    Minimum rupture stress from LMP using the three-anchor polynomial.
-
-    Parameters
-    ----------
-    lmp : float
-        Larson-Miller parameter value [K].
-
-    Returns
-    -------
-    float
-        Minimum rupture stress [Pa].
-    """
-    a = config.LMP_COEFF
-    log_sigma_mpa = a[0] + a[1] * lmp + a[2] * lmp**2
-    sigma_mpa = 10.0 ** log_sigma_mpa
-    return sigma_mpa * 1.0e6  # convert MPa to Pa
-
-
-def rupture_time_api530(sigma: float, T: float) -> float:
-    """
-    Estimate rupture time with the Larson-Miller form used by API 530.
-
-    Solves: T * (C + log10(t_r)) = LMP(sigma)
-    where LMP(sigma) is obtained by inverting the polynomial.
-
-    Parameters
-    ----------
-    sigma : float
-        Applied hoop stress [Pa].
-    T : float
-        Temperature [K].
-
-    Returns
-    -------
-    float
-        Estimated rupture time [hours].
-    """
-    from scipy.optimize import brentq
-
-    sigma_mpa = sigma / 1.0e6
-    log_sigma = np.log10(sigma_mpa) if sigma_mpa > 0 else 0.0
-
-    # Solve: a0 + a1*LMP + a2*LMP^2 = log10(sigma_mpa) for LMP
-    a = config.LMP_COEFF
-
-    def residual(lmp):
-        return a[0] + a[1] * lmp + a[2] * lmp**2 - log_sigma
-
-    # LMP typically ranges 15000-30000 for 9Cr-1Mo
-    lmp_sol = brentq(residual, 10000.0, 35000.0)
-
-    # Solve: T * (C + log10(t_r)) = lmp_sol for t_r
-    log_tr = lmp_sol / T - config.LMP_C
-    t_r = 10.0 ** log_tr
-    return t_r
+def is_extrapolated(sigma: float, T: float) -> bool:
+    """True outside the temperature, stress or rupture-time range of the source."""
+    (T_lo, T_hi), (s_lo, s_hi) = config.CREEP_VALID_T_K, config.CREEP_VALID_STRESS_PA
+    if not (T_lo <= T <= T_hi and s_lo <= sigma <= s_hi):
+        return True
+    t_lo, t_hi = config.CREEP_VALID_RUPTURE_H
+    return not (t_lo <= rupture_time(sigma, T) <= t_hi)
 
 
 def omega_creep_rate(eps_cr: float, T: float, sigma: float,
@@ -198,11 +138,11 @@ def omega_rupture_time(omega: float = None,
     return 1.0 / (omega * eps_dot_0)
 
 
-def integrate_creep_norton(sigma_func, T: float,
+def integrate_creep_min_rate(sigma_func, T: float,
                            dt_s: float, total_time_s: float,
                            max_strain: float = 0.05):
     """
-    Integrate Norton creep over time with time-varying stress.
+    Integrate the minimum creep rate over time with time-varying stress.
 
     Parameters
     ----------
@@ -235,7 +175,7 @@ def integrate_creep_norton(sigma_func, T: float,
         t = times[i]
         eps = strains[i]
         sigma = sigma_func(t, eps)
-        rate = norton_creep_rate(sigma, T)
+        rate = min_creep_rate(sigma, T)
         rates[i] = rate
         strains[i + 1] = eps + rate * dt_s
         times[i + 1] = t + dt_s
@@ -247,7 +187,7 @@ def integrate_creep_norton(sigma_func, T: float,
             rates[i + 1] = rate
             break
     else:
-        rates[-1] = norton_creep_rate(sigma_func(times[-1], strains[-1]), T)
+        rates[-1] = min_creep_rate(sigma_func(times[-1], strains[-1]), T)
 
     return times, strains, rates
 

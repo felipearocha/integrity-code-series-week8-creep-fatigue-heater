@@ -25,7 +25,7 @@ def creep_damage_fraction(hold_time_s: float, T: float,
 
     D_c = delta_t / t_r
 
-    Uses the Larson-Miller fit to estimate rupture time.
+    Uses the NIMS Larson-Miller mean rupture time (see creep_engine.rupture_time).
 
     Parameters
     ----------
@@ -41,8 +41,8 @@ def creep_damage_fraction(hold_time_s: float, T: float,
     float
         Creep damage fraction.
     """
-    from .creep_engine import rupture_time_api530
-    t_r_hours = rupture_time_api530(sigma, T)
+    from .creep_engine import rupture_time
+    t_r_hours = rupture_time(sigma, T)
     t_r_seconds = t_r_hours * 3600.0
     if t_r_seconds <= 0:
         return np.inf

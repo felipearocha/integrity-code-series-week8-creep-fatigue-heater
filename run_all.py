@@ -22,7 +22,8 @@ def report_case(name, r):
     D_f, D_c = r.D_fatigue[-1], r.D_creep[-1]
     limit = D_c + creep_fatigue.envelope_margin(D_f, D_c)
     print(f"{name}: {r.failure_mode} at {r.failure_time_hours:,.0f} h, D_c={D_c:.3f}, "
-          f"D_f={D_f:.4f}, D_c limit={limit:.3f} ({limit / D_c:.1f}x)")
+          f"D_f={D_f:.4f}, D_c limit={limit:.3f} ({limit / D_c:.1f}x)"
+          + (", creep laws EXTRAPOLATED" if r.extrapolated else ""))
 
 
 def main():
@@ -39,6 +40,7 @@ def main():
     life = res["life_hours"]
     modes, counts = np.unique(res["failure_mode"], return_counts=True)
     print(dict(zip(modes.tolist(), counts.tolist())))
+    print(f"Samples with extrapolated creep laws: {res['extrapolated'].mean():.0%}")
     corr = sensitivity_analysis(X, life)
     for k, v in corr.items():
         print(f"  {k}: {v:+.2f}")

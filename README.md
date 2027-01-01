@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 338 passing](https://img.shields.io/badge/tests-338%20passing-brightgreen.svg)](tests)
+[![Tests: 330 passing](https://img.shields.io/badge/tests-330%20passing-brightgreen.svg)](tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172467.svg)](https://doi.org/10.5281/zenodo.20172467)
 
@@ -27,24 +27,47 @@ Values at the 100,000 h design life, from `python run_all.py`.
 
 | Condition | D_creep | D_fatigue | D_creep limit at this D_fatigue | Headroom | Status |
 |-----------|---------|-----------|---------------------------------|----------|--------|
-| Design (580 C, 5 MPa) | 0.043 | 0.006 | 0.942 | 22x | Inside envelope |
-| Hot spot (+40 C) | 0.647 | 0.006 | 0.942 | 1.5x | Inside envelope |
+| Design (580 C, 5 MPa) | 0.016 | 0.006 | 0.942 | 61x | Inside envelope, creep laws extrapolated |
+| Hot spot (+40 C) | 0.268 | 0.006 | 0.942 | 3.5x | Inside envelope, creep laws extrapolated |
 
-> A 40 C hot spot increases creep damage by **15x**. It still sits inside the envelope at 100,000 h. The envelope is crossed at about **+46 C (626 C)**, at the end of the design life.
+> A 40 C hot spot increases creep damage by **17x**. It still sits inside the envelope at 100,000 h. The envelope is crossed at about **+59 C (639 C)**, at the end of the design life.
 
-![Hoop stress and wall thickness, Norton and Omega creep strain, creep-fatigue damage path, and tube life over temperature and pressure](assets/hero_creep_fatigue_week8.png)
+**Read these with three limits.** The design point (42.5 MPa, 580 C) is **outside the data behind the creep laws**: the predicted rupture time there is 6.4 million h and the source stops at 100,000 h. The rupture curve is a **mean** curve, not a minimum design curve. Against single tests on virgin material it runs from 0.43 to 4.8 times the measured life (see [Comparison with measurements](#comparison-with-measurements)).
+
+### Change from the previously published values
+
+The creep rate and rupture laws were replaced by the NIMS 2025 Grade T91 tube regressions. The archived release (v1.0.1, Zenodo) predates this change and carries the previous creep laws.
+
+| Published result | Previous | New |
+|---|---|---|
+| Design (580 C, 5 MPa): D_creep | 0.043 | 0.016 |
+| Design: headroom to the envelope | 22x | 61x |
+| Design: predicted rupture time | 2.4 million h | 6.4 million h (extrapolated) |
+| Hot spot +40 C: D_creep | 0.647 | 0.268 |
+| Hot spot: headroom to the envelope | 1.5x | 3.5x |
+| Creep damage ratio, hot spot / design | 15x | 17x |
+| Envelope crossed at 100,000 h | +46 C (626 C) | +59 C (639 C) |
+| D_fatigue, design and hot spot | 0.006 | 0.006 |
+| Sweep samples surviving 100,000 h | 77% | 88% |
+| Failures: envelope / strain limit (of 2,000) | 205 / 252 | 245 / 0 |
+| Spearman: temperature, pressure, wall | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
+| Spearman: delta T, cycles per year | -0.03, 0.00 | -0.01, -0.04 |
+| Surrogate held-out R2 (log life) | 0.952 | 0.943 |
+| Omega branch failure time | 36,300 h | 36,300 h |
+
+![Hoop stress and wall thickness, NIMS-rate and Omega creep strain, creep-fatigue damage path, and tube life over temperature and pressure](assets/hero_creep_fatigue_week8.png)
 
 ## Sensitivity Analysis (Monte Carlo)
 
-2,000 Latin Hypercube samples across 5 parameters. 77% of samples survive to 100,000 h, so life is censored there and the correlations below are rank correlations on censored data.
+2,000 Latin Hypercube samples across 5 parameters. 88% of samples survive to 100,000 h, so life is censored there and the correlations below are rank correlations on censored data. The creep laws are extrapolated in 88% of samples.
 
 | Parameter | Spearman rho | Effect |
 |-----------|-------------|--------|
-| Temperature | -0.53 | **Dominant**: exponential via Arrhenius and Larson-Miller |
-| Pressure | -0.42 | Strong: linear via Barlow hoop stress |
-| Wall thickness | +0.34 | Protective: inverse stress relationship |
-| Delta T | -0.03 | Negligible: fatigue damage stays far below creep damage |
-| Cycles/year | 0.00 | Negligible: same reason |
+| Temperature | -0.43 | **Dominant**: exponential via Larson-Miller |
+| Pressure | -0.34 | Strong: linear via Barlow hoop stress |
+| Wall thickness | +0.29 | Protective: inverse stress relationship |
+| Delta T | -0.01 | Negligible: fatigue damage stays far below creep damage |
+| Cycles/year | -0.04 | Negligible: same reason |
 
 ![Spearman rank correlation of tube life with the five sampled inputs](assets/sensitivity_tornado.png)
 
@@ -55,14 +78,17 @@ Values at the 100,000 h design life, from `python run_all.py`.
 The equations below render natively on GitHub; the full MathJax reference lives in
 **[docs/equations.html](docs/equations.html)**. Constants and their confidence are in [Key Assumptions](#key-assumptions) and [Source Confidence Tiers](#source-confidence-tiers).
 
-### Norton Power-Law Creep (Secondary)
+### Minimum Creep Rate and Rupture Time (NIMS 2025, Grade T91 tube)
 
 ```math
-\frac{d\varepsilon_{cr}}{dt} = A\,\sigma^{\,n}\,\exp\left(-\frac{Q_{cr}}{R\,T}\right)
+\log_{10} y = \frac{b_0 + b_1 L + b_2 L^2 + b_3 L^3}{T_C + 273.15} - C, \qquad L = \log_{10}\sigma_{\mathrm{MPa}}
 ```
 
-$\varepsilon_{cr}$ is creep strain, $\sigma$ stress in Pa, $T$ temperature in K, $R$ the gas constant. $A = 7.86\times10^{-57}$ in 1/(s Pa^n), $n = 10.5$, $Q_{cr} = 600$ kJ/mol.
-$A$ is set from one stated point, $1\times10^{-8}$ /s at 100 MPa, 873 K, attributed to NIMS Creep Data Sheet No. 43A (2014). The 2025 NIMS Grade 91 data sheet gives $1.7\times10^{-10}$ /s there (see [Comparison with measurements](#comparison-with-measurements)).
+$y$ is the rupture time $t_r$ in hours or the minimum creep rate in %/h. Coefficients are the printed ones of Kimura et al. (2025), [doi:10.1080/27660400.2025.2588872](https://doi.org/10.1080/27660400.2025.2588872) (CC BY 4.0): Table 7 for rupture, Table 9 for rate, each with a high-stress and a low-stress branch (`config.NIMS_RUPTURE`, `config.NIMS_RATE`).
+
+**Branch choice.** The source splits the regimes at 50% of the 0.2% proof stress. Applied literally, with its Table 4 proof stress, that misses one Table 8(a) entry (650 C, 93 MPa, 1,000 h gives 1,736 h) and jumps at the boundary. This package takes the **shorter rupture time and the higher rate** of the two branches: it returns all 33 tube strengths of Table 8(a) and is continuous in stress.
+
+**Validity range.** 500 to 700 C, 30 to 335 MPa, rupture time 100 to 100,000 h (the extent of Table 8(a)). Outside it a state is flagged as extrapolated (`creep_engine.is_extrapolated`, `TubeLifeResult.extrapolated`, the sweep's `extrapolated` array and the `run_all.py` output). The design point is outside.
 
 ### MPC Omega Method (Tertiary)
 
@@ -76,19 +102,7 @@ Integrating gives strain and rupture time:
 \varepsilon_{cr}(t) = -\frac{1}{\Omega}\ln\left(1-\frac{t}{t_r}\right), \qquad t_r = \frac{1}{\Omega\,\dot{\varepsilon}_0}
 ```
 
-$\Omega = 7.5$ (dimensionless) and $\dot{\varepsilon}_0 = 3.2\times10^{-10}$ /s are **[ASSUMED]** and fixed: they do not vary with stress or temperature. Strain diverges at $t_r$ = 115,741 h, and $1/\Omega = 0.133$ is reached at $0.632\,t_r$. The Key Results use Norton, not this branch.
-
-### Larson-Miller Parameter
-
-```math
-\mathrm{LMP} = T\,\left(C + \log_{10} t_r\right)
-```
-
-```math
-\log_{10}\sigma_{\mathrm{MPa}} = 0.672 + 3.80\times10^{-4}\,\mathrm{LMP} - 1.50\times10^{-8}\,\mathrm{LMP}^{2}
-```
-
-$T$ in K, $t_r$ in hours, $\sigma_{\mathrm{MPa}}$ minimum rupture stress in MPa, $C = 20$ **[ASSUMED]**. The polynomial is a 3-anchor fit **[ASSUMED]**: LMP 19000 gives 300 MPa, 21325 gives 90 MPa, 23000 gives 30 MPa. It uses the Larson-Miller form of API 530 but is not the API 530 curve.
+$\Omega = 7.5$ (dimensionless) and $\dot{\varepsilon}_0 = 3.2\times10^{-10}$ /s are **[ASSUMED]** and fixed: they do not vary with stress or temperature. Strain diverges at $t_r$ = 115,741 h, and $1/\Omega = 0.133$ is reached at $0.632\,t_r$. The Key Results use the NIMS laws, not this branch.
 
 ### Parabolic Oxide Growth (Wagner 1933)
 
@@ -128,40 +142,42 @@ $P$ is internal pressure, $D_{\text{mean}}$ the mean diameter, $t_{\text{eff}}$ 
 python validation/measured/compare.py
 ```
 
-The rupture-life (Larson-Miller) and minimum creep rate (Norton) routes are run as they are, against two CC BY 4.0 sources for Grade 91. Nothing is fitted.
+The split and the acceptance criterion were written into `compare.py` and committed before the creep laws were changed:
 
-- **Virgin tube, NIMS** (Kimura et al. 2025, [doi:10.1080/27660400.2025.2588872](https://doi.org/10.1080/27660400.2025.2588872)): 20 points, 550 to 650 C and 100 to 100,000 h. The sheet has no table of single tests, so the comparison is with the authors' regressions of their tube tests (Tables 7, 8(a) and 9). The longest times are at the edge of the test data.
-- **Single tests at 625 C, 80 to 120 MPa** (Shigeyama et al. 2024, [doi:10.3390/met14020148](https://doi.org/10.3390/met14020148), Table A2): 6 virgin, 9 service-exposed, 3 renormalised and tempered after service.
+- **Law:** the NIMS 2025 regressions as printed. No refit.
+- **Hold-out:** 18 single rupture tests at 625 C, 80 to 120 MPa (Shigeyama et al. 2024, [doi:10.3390/met14020148](https://doi.org/10.3390/met14020148), Table A2, CC BY 4.0), not used by those regressions. The verdict is on the 6 virgin tests: median model/measured within 0.5 to 2 and at least 4 of 6 within a factor of 2.
+- The hold-out is independent of the fit but was not blind: the same tests had been compared with the previous laws.
 
-| Predicted / measured | n | mean | median | min | max | within factor 2 |
+**Fit error** is the source's own standard error in log10: rupture 0.158 (high stress) and 0.150 (low), minimum rate 0.229 and 0.141. The 33 Table 8(a) strengths return their times within 6%, which checks the transcription, not the physics.
+
+| Rupture time, model / measured | n | mean | median | min | max | within factor 2 |
 |---|---|---|---|---|---|---|
-| Rupture time, virgin tube regression | 20 | 3.4 | 1.2 | 0.43 | 20 | 50% |
-| Rupture time, virgin tests | 6 | 1.7 | 0.76 | 0.24 | 6.7 | 33% |
-| Rupture time, service-exposed tests | 9 | 5.9 | 4.9 | 1.3 | 11 | 11% |
-| Rupture time, renormalised tests | 3 | 2.7 | 3.4 | 1.1 | 3.7 | 33% |
-| Minimum creep rate, virgin tube regression | 20 | 64 | 51 | 0.44 | 161 | 0% |
+| Hold-out, virgin | 6 | 1.5 | 0.85 | 0.43 | 4.8 | 67% (4 of 6) |
+| Hold-out, service-exposed | 9 | 6.5 | 7.3 | 2.3 | 10 | 0% |
+| Hold-out, renormalised | 3 | 3.5 | 2.4 | 1.9 | 6.1 | 33% |
+| Hold-out, all | 18 | 4.3 | 4.5 | 0.43 | 10 | 28% |
 
-![Predicted against measured rupture time and minimum creep rate, and the product of model rate and model rupture time](validation/measured/comparison.png)
+**Verdict: the virgin-material criterion is met, with no margin on the count.** The evidence is narrow: 6 tests, two heats (a plate and a pipe, against a tube law), one temperature, up to 38,440 h. The law **over-predicts the life of service-exposed steel by 2 to 10 times** and must not be used for it.
 
-- **Rupture.** The three-point curve is labelled a minimum curve, but it is not a lower bound. Against the virgin tube regression it is 3.7 to 20 times long at 100 h and about half at 100,000 h. For service-exposed material it is long in all 9 tests.
-- **Creep rate.** Norton is high in 19 of 20 points. At the point used to set `A` (100 MPa, 600 C) the NIMS regression gives 1.7e-10 /s against 1.0e-8 /s, 58 times lower.
-- **The two laws are not consistent with each other.** The product of rupture time and minimum rate (Monkman-Grant) is 1.3 to 6.3% in the NIMS regressions at those 20 points. Using the Norton rate and the Larson-Miller time of this model over 560 to 630 C and 23 to 96 MPa (the sampled ranges) it runs from 0.0015% to 117%. The Larson-Miller route is the closer of the two to the measurements (rms error 0.55 in log10, against 1.69 for Norton).
+![Model against published rupture time, and the product of model minimum rate and rupture time](validation/measured/comparison.png)
+
+**Consistency.** Inside the validity range, minimum rate times rupture time is 1.3 to 6.2% and stays within 0.15 in log10 of the NIMS Monkman-Grant line (limit 0.18, two standard errors). The previous pair of laws ran from 0.0015% to 117% over the sampled inputs; the same inputs now give 0.32 to 2.6%, the low end from extrapolated states.
 
 **Not validated:**
 
-- Either law below 30 MPa or beyond about 100,000 h. The design point (42.5 MPa, 580 C) is in the second case: the predicted rupture time there is 2.4 million h.
+- The design point (42.5 MPa, 580 C) and anything else beyond 100,000 h.
+- The minimum creep rate: no independent Grade T91 rate data were used.
+- Any temperature other than 625 C against independent tests, and tube product form.
 - The Omega branch, primary and tertiary creep, and the 5% strain limit.
 - Oxide growth and wall thinning, Coffin-Manson fatigue, the creep-fatigue envelope and the coupled tube life.
-- Service-exposed creep rate, multiaxial stress and the fireside or process environment.
-
-The model constants are unchanged.
+- Service-exposed material, multiaxial stress and the fireside or process environment.
 
 ## Architecture
 
 ```
 src/
 ├── config.py              Material properties, operating conditions
-├── creep_engine.py        Norton, LMP (API 530), Omega (API 579-1)
+├── creep_engine.py        NIMS T91 rate and rupture, Omega (API 579-1)
 ├── oxidation.py           Parabolic oxide growth, wall thinning
 ├── fatigue.py             Coffin-Manson, thermal cycling
 ├── creep_fatigue.py       ASME III-5 interaction envelope
@@ -173,7 +189,7 @@ src/
 └── utils.py               Unit conversions
 tests/
 ├── conftest.py            Fixtures and path setup
-├── test_creep.py          46 tests — Norton, LMP, Omega, hoop stress
+├── test_creep.py          38 tests — NIMS rate and rupture, Omega, hoop stress
 ├── test_oxidation.py      38 tests — parabolic kinetics, wall degradation
 ├── test_fatigue.py        43 tests — Coffin-Manson, thermal strain
 ├── test_creep_fatigue.py  36 tests — ASME III-5 envelope, damage rules
@@ -182,7 +198,7 @@ tests/
 ├── test_monte_carlo.py    33 tests — LHS sampling, sensitivity
 ├── test_cybersecurity.py  37 tests — audit chain, STRIDE coverage
 ├── test_visualization.py  34 tests — project structure, figure generation
-└── test_measured.py        4 tests — transcription of the published data
+└── test_measured.py        4 tests — published data and hold-out criterion
 validation/measured/       Published creep data, comparison script and figure
 docs/
 └── equations.html         Rendered (MathJax) governing-equations reference
@@ -210,18 +226,17 @@ python run_all.py
 | Max wall loss | 40% of nominal | Retirement criterion | [ASSUMED] |
 | Oxidation k_p0, Q_ox | 4.08e-4 m²/s, 250 kJ/mol | Not traced to a published table | [ASSUMED] |
 | Omega, initial rate | 7.5, 3.2e-10 /s | Fixed values, not MPC data | [ASSUMED] |
-| Larson-Miller C | 20 | Generic value | [ASSUMED] |
-| LMP polynomial | 3 anchor points | This package, not the API 530 curve | [ASSUMED] |
 | E, CTE | 160 GPa, 12.5e-6 /K | Typical for 9Cr-1Mo-V | [ASSUMED] |
-| Norton A | 7.86e-57 | One stated point; not reproduced by the 2025 NIMS sheet | Unverified |
+| Creep rupture and minimum rate | Tables 7 and 9 | Kimura et al. 2025, T91 tube | Published |
 | Coffin-Manson | Fournier 2008 | T91 at 500-600 C | Published |
 
 ## Limitations
 
-- **Omega branch:** $\Omega$ and $\dot{\varepsilon}_0$ are fixed, so it does not respond to stress or temperature. It is not consistent with the Norton law: Norton gives 1.8e-13 /s at design, about 1,800 times below $\dot{\varepsilon}_0$. Treat it as a demonstration of tertiary acceleration.
+- **Omega branch:** $\Omega$ and $\dot{\varepsilon}_0$ are fixed, so it does not respond to stress or temperature. It is not consistent with the NIMS laws: the NIMS rate is 2.8e-13 /s at design (extrapolated), about 1,200 times below $\dot{\varepsilon}_0$. Treat it as a demonstration of tertiary acceleration.
 - **Oxidation coupling is weak:** with these kinetics the scale reaches 8.5 µm at 100,000 h and hoop stress rises 0.09%. Creep damage is set by temperature and initial stress.
-- **Creep damage** rests on a 3-point fit with a generic Larson-Miller constant, not on the API 530 data.
-- **Measured data:** the creep laws differ from published Grade 91 results by large factors (see [Comparison with measurements](#comparison-with-measurements)). The Key Results carry those errors.
+- **Creep damage** uses a NIMS mean rupture curve, not an API 530 or code minimum curve.
+- **Extrapolation:** the design and hot-spot cases are outside the creep data (see [Comparison with measurements](#comparison-with-measurements)).
+- **Creep strain** is minimum rate times time, without primary or tertiary creep, so the 5% limit is not reached in the sweep.
 - **Fatigue** uses a fully constrained elastic thermal strain, no hold-time effect and no through-wall gradient.
 - **Temperature is constant** in each run. A hot spot is a uniform offset, not a transient.
 - **Marathon Martinez** is context only. That failure was a short-term overheat during startup, not the long-term creep-fatigue modelled here.
@@ -249,18 +264,17 @@ STRIDE threat model with 7 assessed threats:
 1. API STD 530 — Calculation of Heater-Tube Thickness in Petroleum Refineries
 2. API 579-1/ASME FFS-1 — Fitness-For-Service, Part 10 (Creep Assessment)
 3. ASME Section III Division 5 — High Temperature Reactors
-4. NIMS Creep Data Sheet No. 43A (2014) — 9Cr-1Mo-V-Nb steel
+4. Kimura et al. (2025), Creep data sheet for 9Cr-1Mo-V-Nb steel tubes, plates and pipe, Sci. Technol. Adv. Mater.: Methods 5(1):2588872
 5. Fournier et al. 2008, Int. J. Fatigue 30, 1797-1812
 6. Wagner 1933, Z. Phys. Chem. 21B, 25-41
-7. Maruyama et al. 2001 — Creep activation energy for ferritic steels
-8. Marathon Martinez CSB Report (2025-03-13)
+7. Marathon Martinez CSB Report (2025-03-13)
 
 ## Source Confidence Tiers
 
 Every equation and constant in this package is tagged to its origin, in three tiers:
 
-- **T1 (published form or paper):** the Norton, MPC Omega, Larson-Miller and parabolic oxidation equation forms; the Coffin-Manson coefficients from Fournier et al. 2008.
-- **T2 (derived):** the Norton pre-exponential `A` is solved from one stated point that the 2025 NIMS data sheet does not reproduce.
+- **T1 (published form or paper):** the MPC Omega, Larson-Miller and parabolic oxidation equation forms; the NIMS 2025 T91 tube rupture and rate coefficients; the Coffin-Manson coefficients from Fournier et al. 2008.
+- **T2 (derived):** the choice of the more damaging stress-regime branch of the NIMS regressions.
 - **T3 (assumed):** every row flagged **[ASSUMED]** in the Key Assumptions table. The (0.1, 0.01) envelope intersection is the value commonly cited for 9Cr-1Mo-V in ASME III-5 and was not checked against the code text.
 
 Where a value is an assumption rather than a standard number it is flagged, not presented as measured.
@@ -278,7 +292,7 @@ MIT — Felipe Rocha. See [LICENSE](LICENSE).
 
 If this software contributes to your work, please cite both the software (this repository) and the underlying methods it implements.
 
-**Software (archived release):**
+**Software (archived release, previous creep laws):**
 
 > Rocha, F. (2026). *Integrity Code Series - Week 8 - High-Temperature Creep-Fatigue Interaction in Fired Heater Tubes* (Version 1.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.20172467
 
@@ -314,7 +328,7 @@ Part of an ongoing series of physics-first integrity simulators by Felipe Rocha:
 | Week 3 | [integrity-code-series-week3-f1-lap-simulation](https://github.com/felipearocha/integrity-code-series-week3-f1-lap-simulation) | F1 lap simulation (six-state model) |
 | Week 6 | [integrity-code-series-week6-smartphone-galvanic](https://github.com/felipearocha/integrity-code-series-week6-smartphone-galvanic) | Smartphone galvanic corrosion (Laplace + Butler-Volmer) |
 | Week 7 | [integrity-code-series-week7-h2-lferw](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw) | LF-ERW H2 conversion (H diffusion + HA-FCG + B31.12-form MAOP) |
-| **Week 8** | **[integrity-code-series-week8-creep-fatigue-heater](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater)** | **Creep-fatigue 9Cr-1Mo (Norton/Omega + Coffin-Manson) — this repo** |
+| **Week 8** | **[integrity-code-series-week8-creep-fatigue-heater](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater)** | **Creep-fatigue 9Cr-1Mo (NIMS creep/Omega + Coffin-Manson) — this repo** |
 | Week 9 | [integrity-code-series-week9-cui](https://github.com/felipearocha/integrity-code-series-week9-cui) | CUI thermohygro-electrochemical (2 PDEs + Butler-Volmer, Strang) |
 | Week 10 | [integrity-code-series-week10-nnph-scc](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc) | NNpHSCC full-physics (Chen-Sutherby-Xing + BS 7910) |
 | Week 11 | [integrity-code-series-week11-erosion-corrosion-multiphase](https://github.com/felipearocha/integrity-code-series-week11-erosion-corrosion-multiphase) | Erosion-corrosion multiphase (NORSOK M-506 + DNV-RP-O501 + G119 + API 579 Part 5) |

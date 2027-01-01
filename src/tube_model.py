@@ -2,7 +2,7 @@
 Integrated fired heater tube life model.
 
 Couples three degradation mechanisms:
-  1. High-temperature creep (Norton + Omega)
+  1. High-temperature creep (NIMS T91 minimum rate and rupture time, or Omega)
   2. Thermal fatigue (Coffin-Manson)
   3. Oxidation wall thinning (parabolic)
 
@@ -42,6 +42,7 @@ class TubeLifeResult:
         self.failure_time_hours = None  # float
         self.temperature_K = None  # float
         self.pressure_Pa = None  # float
+        self.extrapolated = None  # bool: creep laws used outside the range of their data
 
 
 def simulate_tube_life(
@@ -79,7 +80,7 @@ def simulate_tube_life(
     dt_hours : float
         Time step [hours].
     use_omega : bool
-        If True, use Omega method instead of Norton.
+        If True, use Omega method instead of the NIMS minimum creep rate.
     omega : float, optional
         Omega parameter (if use_omega=True).
     eps_dot_0 : float, optional
@@ -157,7 +158,7 @@ def simulate_tube_life(
                 creep_eps[i], T, sigma, omega, eps_dot_0
             )
         else:
-            rate = creep_engine.norton_creep_rate(sigma, T)
+            rate = creep_engine.min_creep_rate(sigma, T)
         creep_r[i] = rate
         creep_eps[i + 1] = creep_eps[i] + rate * dt_s
 
@@ -167,12 +168,9 @@ def simulate_tube_life(
 
         # 5. Creep damage accumulation (time fraction)
         # Rupture time at current conditions
-        try:
-            t_r_h = creep_engine.rupture_time_api530(sigma, T)
-            D_c_increment = dt_hours / t_r_h if t_r_h > 0 else np.inf
-        except ValueError:
-            # Stress above the range of the LMP fit (about 938 MPa): no finite life
-            D_c_increment = np.inf
+        # Zero rupture time (overstress far past the data): no finite life
+        t_r_h = creep_engine.rupture_time(sigma, T)
+        D_c_increment = dt_hours / t_r_h if t_r_h > 0 else np.inf
         D_c_cum[i + 1] = D_c_cum[i] + D_c_increment
 
         # 6. Check interaction envelope on the state at the end of the step
@@ -216,7 +214,7 @@ def simulate_tube_life(
             creep_eps[failure_idx], T, hoop_s[failure_idx], omega, eps_dot_0
         )
     else:
-        creep_r[failure_idx] = creep_engine.norton_creep_rate(
+        creep_r[failure_idx] = creep_engine.min_creep_rate(
             hoop_s[failure_idx], T
         )
     times_h[failure_idx] = t_final_h
@@ -241,6 +239,10 @@ def simulate_tube_life(
     result.failure_time_hours = times_h[failure_idx]
     result.temperature_K = T
     result.pressure_Pa = pressure
+    # Stress only rises with time, so the first and last states bound the run
+    result.extrapolated = any(
+        creep_engine.is_extrapolated(s, T) for s in (hoop_s[0], hoop_s[failure_idx])
+    )
 
     return result
 

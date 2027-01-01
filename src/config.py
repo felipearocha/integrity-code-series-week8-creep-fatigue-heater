@@ -2,13 +2,11 @@
 Configuration: Material properties, operating conditions, and simulation parameters.
 
 Material: 9Cr-1Mo-V-Nb (ASME Grade T91 / P91)
-References: API 530, API 579-1/ASME FFS-1, NIMS Creep Data Sheet No. 43A (2014)
+References: API 530, API 579-1/ASME FFS-1, Kimura et al. (2025) NIMS Grade 91 creep data sheet
 
 All parameters are anchored to published data with [ASSUMED] flags
 where engineering judgment was applied.
 """
-
-import numpy as np
 
 # ---------------------------------------------------------------------------
 # Physical constants
@@ -45,25 +43,27 @@ POISSONS_RATIO = 0.30  # [ASSUMED] typical for ferritic steel
 CTE = 12.5e-6  # 1/K, mean CTE 20-565C [ASSUMED] typical for 9Cr-1Mo-V
 
 # ---------------------------------------------------------------------------
-# Norton creep law: d(eps_cr)/dt = A * sigma^n * exp(-Q_cr / (R*T))
-# A is set from one stated point attributed to NIMS Data Sheet 43A. The 2025 NIMS sheet
-# does not reproduce it: see validation/measured/compare.py
+# Creep rupture time and minimum creep rate, Grade T91 tube [SOURCE]
+# K. Kimura et al. (2025), Sci. Technol. Adv. Mater.: Methods 5(1):2588872,
+# doi:10.1080/27660400.2025.2588872, CC BY 4.0. Coefficients as printed.
+# Larson-Miller region-splitting regressions of NIMS tests on six tube heats:
+#   log10(y) = (b0 + b1 L + b2 L^2 + b3 L^3) / (T_C + 273.15) - C, L = log10(stress in MPa)
+# One branch for the high-stress and one for the low-stress regime.
+# These are mean (average) curves, not minimum rupture strength curves.
 # ---------------------------------------------------------------------------
-NORTON_A = 7.86e-57  # 1/(s * Pa^n), set from 1e-8 /s at 100 MPa, 600C
-NORTON_N = 10.5  # stress exponent at 550-600C, NIMS 43A
-NORTON_Q = 600.0e3  # J/mol, activation energy, Maruyama et al. 2001
-
-# ---------------------------------------------------------------------------
-# Larson-Miller parameter (the form used by API 530)
-# LMP = T * (C + log10(t_r))  where T in K, t_r in hours
-# Minimum rupture stress correlation (three-anchor fit, not the API 530 curve):
-#   log10(sigma_r) = a0 + a1*LMP + a2*LMP^2  [sigma_r in MPa]
-# ---------------------------------------------------------------------------
-LMP_C = 20.0  # [ASSUMED] generic Larson-Miller constant
-# Polynomial coefficients for minimum rupture stress (9Cr-1Mo) [ASSUMED fit]
-# Three anchor points:
-#   LMP=19000 -> sigma_r=300 MPa, LMP=21325 -> 90 MPa, LMP=23000 -> 30 MPa
-LMP_COEFF = np.array([0.672, 3.80e-4, -1.50e-8])  # a0, a1, a2
+NIMS_RUPTURE = {  # Table 7, y = rupture time [h]; SEE 0.158 (high), 0.150 (low)
+    "high": (36.09361, (7.658599e4, -4.899833e4, 2.259875e4, -4.144382e3)),
+    "low": (20.77372, (2.771036e4, -1.369250e3, -7.347882e2)),
+}
+NIMS_RATE = {  # Table 9, y = minimum creep rate [%/h]; SEE 0.229 (high), 0.141 (low)
+    "high": (-43.25105, (-4.806372e4, -3.456799e3, 2.890537e3, 1.804780e2)),
+    "low": (-26.51684, (-3.287088e4, 8.830962e2, 1.069077e3)),
+}
+# Validity range: temperatures, strengths and rupture times (100 to 1e5 h) of Table 8(a).
+# A state outside it is flagged as extrapolated.
+CREEP_VALID_T_K = (773.15, 973.15)  # 500 to 700 C
+CREEP_VALID_STRESS_PA = (30.0e6, 335.0e6)
+CREEP_VALID_RUPTURE_H = (1.0e2, 1.0e5)
 
 # ---------------------------------------------------------------------------
 # MPC Omega method (API 579-1 Part 10)
