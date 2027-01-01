@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docstring of `omega_creep_rate`: `T` and `sigma` are not used
 
 ### Added
+- `validation/measured/`: rupture time and minimum creep rate against published Grade 91 data (NIMS 2025, Shigeyama et al. 2024). The Norton anchor is not reproduced (58x high at 100 MPa, 600 C) and the Norton and Larson-Miller routes are not mutually consistent. Constants unchanged
 - `run_all.py` and `src/visualization.py`: every figure in `assets/` now comes from computed results and is regenerated
 
 ### Changed

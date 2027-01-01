@@ -1,0 +1,24 @@
+# Source: H. Shigeyama, Y. Takahashi, J. Siefert, J. Parker (2024), "Creep-Fatigue Life Evaluation for Grade 91
+# Steels with Various Origins and Service Histories", Metals 14(2):148. DOI: 10.3390/met14020148. Licence: CC BY 4.0.
+# Table A2, creep rupture tests at 625 C.
+# A new plate; B new pipe; C ex-service header barrel (about 79,000 h); D the C section renormalised and tempered;
+# E retired header barrel (87,000 h); F ex-service forged tee (about 79,000 h).
+material,condition,T_C,stress_MPa,time_h
+A,virgin,625,120,1289.7
+B,virgin,625,120,233.3
+C,service-exposed,625,120,150.3
+D,renormalised,625,120,463.2
+E,service-exposed,625,120,152.0
+F,service-exposed,625,120,142.1
+A,virgin,625,100,9159.1
+B,virgin,625,100,3341.8
+C,service-exposed,625,100,568.8
+D,renormalised,625,100,939.0
+E,service-exposed,625,100,715.8
+F,service-exposed,625,100,994.2
+A,virgin,625,80,38440.0
+B,virgin,625,80,19703.0
+C,service-exposed,625,80,3780.0
+D,renormalised,625,80,8642.8
+E,service-exposed,625,80,2852.6
+F,service-exposed,625,80,7291.5
