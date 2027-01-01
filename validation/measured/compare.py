@@ -4,6 +4,18 @@ Compare the model on main with published measurements for Grade 91.
     python validation/measured/compare.py
 
 Prints predicted/measured statistics and writes comparison.png. Nothing is fitted here.
+
+Split and acceptance criterion, fixed before the law was changed (2027-01-01):
+  Law source:  NIMS 2025 T91 tube regressions, Tables 4, 7 and 9 of Kimura et al., coefficients as
+               printed. No refit.
+  Hold-out:    the 18 Shigeyama et al. (2024) rupture tests, not used by those regressions.
+               Verdict on the 6 virgin tests only (the law is for virgin material): median
+               predicted/measured within 0.5 to 2 AND at least 4 of 6 within a factor of 2.
+               All 18 are reported; no pass is claimed for service-exposed or renormalised steel.
+  Consistency: inside the validity range, minimum rate x rupture time agrees with the NIMS
+               Monkman-Grant line (Table 3) within two standard errors (SEE 0.091 in log10).
+  Minimum rate: no independent Grade 91 data used, so no validation claim for it.
+  Not blind:   the same tests and regressions were already compared with the previous laws.
 """
 
 import csv
