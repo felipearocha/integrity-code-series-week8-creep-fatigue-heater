@@ -175,19 +175,24 @@ def simulate_tube_life(
             D_c_increment = np.inf
         D_c_cum[i + 1] = D_c_cum[i] + D_c_increment
 
-        # 6. Check interaction envelope
-        within[i] = creep_fatigue.is_within_envelope(D_f_cum[i], D_c_cum[i])
+        # 6. Check interaction envelope on the state at the end of the step
+        t_end_h = (i + 1) * dt_hours
+        within[i + 1] = creep_fatigue.is_within_envelope(
+            D_f_per_year * (t_end_h / 8760.0), D_c_cum[i + 1]
+        )
+        wt_end = wt_initial - (oxidation.oxide_thickness(t_end_h * 3600.0, T)
+                               * config.OXIDE_METAL_LOSS_FRACTION)
 
         # 7. Check failure criteria
         if creep_eps[i + 1] >= config.SIM_MAX_CREEP_STRAIN:
             failure_mode = "creep_rupture"
             failure_idx = i + 1
             break
-        if wt_eff <= wt_initial * (1.0 - config.SIM_MAX_WALL_LOSS_FRACTION):
+        if wt_end <= wt_initial * (1.0 - config.SIM_MAX_WALL_LOSS_FRACTION):
             failure_mode = "oxidation_wall_loss"
             failure_idx = i + 1
             break
-        if not within[i]:
+        if not within[i + 1]:
             failure_mode = "creep_fatigue_interaction"
             failure_idx = i + 1
             break

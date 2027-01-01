@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive pytest test suite with **333 total tests** across 9 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
+A comprehensive pytest test suite with **334 total tests** across 9 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
 
 ## Test Files and Coverage
 
@@ -60,7 +60,7 @@ Tests for `src/creep_fatigue.py`: ASME III-5 bilinear envelope, interaction asse
 - `TestInteractionEnvelopePhysics` (2 tests) - Gr91-specific restrictions
 - `TestEnvelopeInteractionBoundary` (2 tests) - Limits for pure modes
 
-### 5. **test_tube_model.py** - 45 tests
+### 5. **test_tube_model.py** - 46 tests
 Tests for `src/tube_model.py`: Integrated creep-fatigue-oxidation simulation.
 
 **Test Classes:**
@@ -79,6 +79,7 @@ Tests for `src/tube_model.py`: Integrated creep-fatigue-oxidation simulation.
 - `TestFailureRecord` (3 tests) - Failure time and final state against the closed form
 - `TestStressBeyondLMPFit` (1 test) - Overstress counts as creep damage
 - `TestKeyResults` (4 tests) - README key results against hand calculations
+- `TestEnvelopeCrossingTime` (1 test) - Envelope crossing time against the closed form
 
 ### 6. **test_surrogate.py** - 21 tests
 Tests for `src/surrogate.py`: GBR surrogate model for life prediction.
@@ -166,7 +167,7 @@ Tests for project structure, file existence and figure generation.
 - Physics monotonicity verification
 - Failure mode detection
 - Numerical stability
-- **Total: 45 tube model tests**
+- **Total: 46 tube model tests**
 
 ### Surrogate Modeling
 - GBR training and prediction
@@ -253,11 +254,11 @@ pytest tests/ -k "test_zero_stress" -v
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 333 |
+| **Total Tests** | 334 |
 | **Test Files** | 9 |
-| **Test Classes** | 76 |
+| **Test Classes** | 77 |
 | **Lines of Test Code** | ~4,000 |
-| **Pass Rate** | 100% (333/333) |
+| **Pass Rate** | 100% (334/334) |
 | **Execution Time** | 2 to 11 seconds (warm vs cold start) |
 
 ## Fixtures
