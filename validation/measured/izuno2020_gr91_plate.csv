@@ -2,8 +2,9 @@
 # models for high-Cr heat-resistant steel", Sci. Technol. Adv. Mater. 21(1):219-228.
 # DOI: 10.1080/14686996.2020.1738268. Licence: CC BY 4.0.
 # Table 3, creep rupture time and minimum creep rate. Temperatures printed as 823, 873 and 923 K.
-# Virgin Gr.91 plate (Table 2: 0.10 C, 8.87 Cr, 0.93 Mo, 0.19 V, 0.07 Nb, 0.06 N), tested at NIMS. Its composition
-# is none of the 11 heats in Table 2 of Kimura et al. (2025), so it is not in the tube regression.
+# Virgin Gr.91 plate (Table 2: 0.10 C, 8.87 Cr, 0.93 Mo, 0.19 V, 0.07 Nb, 0.06 N), tested at NIMS. Its printed
+# composition differs from all 11 heats in Table 2 of Kimura et al. (2025); the closest is plate MgC (8.74 Cr,
+# other elements within 0.02), and the same heat is not excluded. Plate data are not in the tube regression.
 # One correction: the table prints the "923" temperature label on the row above its block, on the 90 MPa,
 # 73960.9 h test. That row is 873 K: the text names an 873 K / 90 MPa test, and the next row is 90 MPa at 923 K
 # with 928.0 h.
