@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `simulate_tube_life`: a failed run reported 0 h and zeroed the last history entry. Omega baseline 0 h -> 36,300 h. All 457 failed sweep samples had 0 h life and 100% wall loss.
 - `omega_rupture_strain` -> `omega_characteristic_strain`: 1/Omega is reached at 0.632 t_r, it is not a rupture strain
+- `simulate_tube_life`: the envelope and wall-loss checks lagged the state by one step. Failure time was one step late, and a crossing in the last step was reported as survived. Sweep (200 h steps): interaction / rupture counts 204 / 253 -> 205 / 252; survivors 1,543 and the rounded correlations are unchanged; surrogate held-out R2 0.954 -> 0.952
 - Stress beyond the LMP fit scored zero creep damage; it now counts as full damage
 - README key results and sensitivity table now match the code: D_f 0.003 -> 0.006; the +40 C hot spot is inside the envelope (was "Fail"); Spearman -0.59/-0.50/+0.40/-0.15/-0.08 -> -0.53/-0.42/+0.34/0.00/-0.03
 - pyproject: valid `build-backend`, so `pip install .` works; ruff target matches `requires-python`

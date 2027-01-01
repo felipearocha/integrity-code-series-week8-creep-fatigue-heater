@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 333 passing](https://img.shields.io/badge/tests-333%20passing-brightgreen.svg)](tests)
+[![Tests: 334 passing](https://img.shields.io/badge/tests-334%20passing-brightgreen.svg)](tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172467.svg)](https://doi.org/10.5281/zenodo.20172467)
 
@@ -143,7 +143,7 @@ tests/
 ├── test_oxidation.py      38 tests — parabolic kinetics, wall degradation
 ├── test_fatigue.py        43 tests — Coffin-Manson, thermal strain
 ├── test_creep_fatigue.py  36 tests — ASME III-5 envelope, damage rules
-├── test_tube_model.py     45 tests — coupled simulation, failure record, key results
+├── test_tube_model.py     46 tests — coupled simulation, failure record, key results
 ├── test_surrogate.py      21 tests — GBR training, cross-validation
 ├── test_monte_carlo.py    33 tests — LHS sampling, sensitivity
 ├── test_cybersecurity.py  37 tests — audit chain, STRIDE coverage

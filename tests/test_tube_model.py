@@ -6,6 +6,8 @@ Includes baseline runs, parameter sensitivity, physics monotonicity, and failure
 """
 
 import numpy as np
+import pytest
+from src import config, fatigue, tube_model
 
 
 class TestBaselineSimulation:
@@ -519,3 +521,24 @@ class TestEnvelopeComplianceIntegration:
         if violations > 0:
             # Last few points may be outside
             assert violations <= 5, "Violations should be only at end"
+
+class TestEnvelopeCrossingTime:
+    """Failure time against the closed form with oxidation switched off."""
+
+    def test_crossing_is_reported_at_the_end_of_the_step_that_crosses(self, monkeypatch):
+        monkeypatch.setattr(config, "OXIDE_KP0", 0.0)
+        T = 899.15  # 626 C
+        sigma_mpa = 5.0 * (114.3 - 6.35) / (2 * 6.35)  # Barlow, mean diameter
+        a0, a1, a2 = 0.672, 3.80e-4, -1.50e-8
+        lmp = (-a1 - np.sqrt(a1**2 - 4 * a2 * (a0 - np.log10(sigma_mpa)))) / (2 * a2)
+        t_r = 10 ** (lmp / T - 20.0)
+        d_f = 8.0 / 8760.0 / fatigue.coffin_manson_life(12.5e-6 * 300.0)
+        # Upper envelope segment: D_c = 1 - 9.9 D_f, with D_c = t / t_r
+        t_cross = 1.0 / (1.0 / t_r + 9.9 * d_f)
+        t_grid = np.ceil(t_cross / 100.0) * 100.0
+
+        # The run ends on the step that crosses: it must not report "survived"
+        r = tube_model.simulate_tube_life(T=T, total_hours=t_grid, dt_hours=100)
+        assert r.failure_mode == "creep_fatigue_interaction"
+        r = tube_model.simulate_tube_life(T=T, total_hours=t_grid + 5000, dt_hours=100)
+        assert r.failure_time_hours == pytest.approx(t_grid)
