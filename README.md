@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 334 passing](https://img.shields.io/badge/tests-334%20passing-brightgreen.svg)](tests)
+[![Tests: 338 passing](https://img.shields.io/badge/tests-338%20passing-brightgreen.svg)](tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172467.svg)](https://doi.org/10.5281/zenodo.20172467)
 
@@ -62,7 +62,7 @@ The equations below render natively on GitHub; the full MathJax reference lives 
 ```
 
 $\varepsilon_{cr}$ is creep strain, $\sigma$ stress in Pa, $T$ temperature in K, $R$ the gas constant. $A = 7.86\times10^{-57}$ in 1/(s Pa^n), $n = 10.5$, $Q_{cr} = 600$ kJ/mol.
-Calibrated to a single point of NIMS Creep Data Sheet No. 43A (2014): $1\times10^{-8}$ /s at 100 MPa, 873 K.
+$A$ is set from one stated point, $1\times10^{-8}$ /s at 100 MPa, 873 K, attributed to NIMS Creep Data Sheet No. 43A (2014). The 2025 NIMS Grade 91 data sheet gives $1.7\times10^{-10}$ /s there (see [Comparison with measurements](#comparison-with-measurements)).
 
 ### MPC Omega Method (Tertiary)
 
@@ -122,6 +122,40 @@ $D_f$ is the fatigue damage fraction ($n_j$ applied cycles), $D_c$ the creep dam
 
 $P$ is internal pressure, $D_{\text{mean}}$ the mean diameter, $t_{\text{eff}}$ the remaining wall. The wall-thinning term couples oxidation to stress. The $0.60$ metal-loss fraction is **[ASSUMED]**.
 
+## Comparison with measurements
+
+```bash
+python validation/measured/compare.py
+```
+
+The rupture-life (Larson-Miller) and minimum creep rate (Norton) routes are run as they are, against two CC BY 4.0 sources for Grade 91. Nothing is fitted.
+
+- **Virgin tube, NIMS** (Kimura et al. 2025, [doi:10.1080/27660400.2025.2588872](https://doi.org/10.1080/27660400.2025.2588872)): 20 points, 550 to 650 C and 100 to 100,000 h. The sheet has no table of single tests, so the comparison is with the authors' regressions of their tube tests (Tables 7, 8(a) and 9). The longest times are at the edge of the test data.
+- **Single tests at 625 C, 80 to 120 MPa** (Shigeyama et al. 2024, [doi:10.3390/met14020148](https://doi.org/10.3390/met14020148), Table A2): 6 virgin, 9 service-exposed, 3 renormalised and tempered after service.
+
+| Predicted / measured | n | mean | median | min | max | within factor 2 |
+|---|---|---|---|---|---|---|
+| Rupture time, virgin tube regression | 20 | 3.4 | 1.2 | 0.43 | 20 | 50% |
+| Rupture time, virgin tests | 6 | 1.7 | 0.76 | 0.24 | 6.7 | 33% |
+| Rupture time, service-exposed tests | 9 | 5.9 | 4.9 | 1.3 | 11 | 11% |
+| Rupture time, renormalised tests | 3 | 2.7 | 3.4 | 1.1 | 3.7 | 33% |
+| Minimum creep rate, virgin tube regression | 20 | 64 | 51 | 0.44 | 161 | 0% |
+
+![Predicted against measured rupture time and minimum creep rate, and the product of model rate and model rupture time](validation/measured/comparison.png)
+
+- **Rupture.** The three-point curve is labelled a minimum curve, but it is not a lower bound. Against the virgin tube regression it is 3.7 to 20 times long at 100 h and about half at 100,000 h. For service-exposed material it is long in all 9 tests.
+- **Creep rate.** Norton is high in 19 of 20 points. At the point used to set `A` (100 MPa, 600 C) the NIMS regression gives 1.7e-10 /s against 1.0e-8 /s, 58 times lower.
+- **The two laws are not consistent with each other.** The product of rupture time and minimum rate (Monkman-Grant) is 1.3 to 6.3% in the NIMS regressions at those 20 points. Using the Norton rate and the Larson-Miller time of this model over 560 to 630 C and 23 to 96 MPa (the sampled ranges) it runs from 0.0015% to 117%. The Larson-Miller route is the closer of the two to the measurements (rms error 0.55 in log10, against 1.69 for Norton).
+
+**Not validated:**
+
+- Either law below 30 MPa or beyond about 100,000 h. The design point (42.5 MPa, 580 C) is in the second case: the predicted rupture time there is 2.4 million h.
+- The Omega branch, primary and tertiary creep, and the 5% strain limit.
+- Oxide growth and wall thinning, Coffin-Manson fatigue, the creep-fatigue envelope and the coupled tube life.
+- Service-exposed creep rate, multiaxial stress and the fireside or process environment.
+
+The model constants are unchanged.
+
 ## Architecture
 
 ```
@@ -147,7 +181,9 @@ tests/
 ├── test_surrogate.py      21 tests — GBR training, cross-validation
 ├── test_monte_carlo.py    33 tests — LHS sampling, sensitivity
 ├── test_cybersecurity.py  37 tests — audit chain, STRIDE coverage
-└── test_visualization.py  34 tests — project structure, figure generation
+├── test_visualization.py  34 tests — project structure, figure generation
+└── test_measured.py        4 tests — transcription of the published data
+validation/measured/       Published creep data, comparison script and figure
 docs/
 └── equations.html         Rendered (MathJax) governing-equations reference
 run_all.py                 Cases, sweep, surrogate and all figures (about 1 minute)
@@ -177,7 +213,7 @@ python run_all.py
 | Larson-Miller C | 20 | Generic value | [ASSUMED] |
 | LMP polynomial | 3 anchor points | This package, not the API 530 curve | [ASSUMED] |
 | E, CTE | 160 GPa, 12.5e-6 /K | Typical for 9Cr-1Mo-V | [ASSUMED] |
-| Norton A | 7.86e-57 | NIMS 43A single point | Calibrated |
+| Norton A | 7.86e-57 | One stated point; not reproduced by the 2025 NIMS sheet | Unverified |
 | Coffin-Manson | Fournier 2008 | T91 at 500-600 C | Published |
 
 ## Limitations
@@ -185,6 +221,7 @@ python run_all.py
 - **Omega branch:** $\Omega$ and $\dot{\varepsilon}_0$ are fixed, so it does not respond to stress or temperature. It is not consistent with the Norton law: Norton gives 1.8e-13 /s at design, about 1,800 times below $\dot{\varepsilon}_0$. Treat it as a demonstration of tertiary acceleration.
 - **Oxidation coupling is weak:** with these kinetics the scale reaches 8.5 µm at 100,000 h and hoop stress rises 0.09%. Creep damage is set by temperature and initial stress.
 - **Creep damage** rests on a 3-point fit with a generic Larson-Miller constant, not on the API 530 data.
+- **Measured data:** the creep laws differ from published Grade 91 results by large factors (see [Comparison with measurements](#comparison-with-measurements)). The Key Results carry those errors.
 - **Fatigue** uses a fully constrained elastic thermal strain, no hold-time effect and no through-wall gradient.
 - **Temperature is constant** in each run. A hot spot is a uniform offset, not a transient.
 - **Marathon Martinez** is context only. That failure was a short-term overheat during startup, not the long-term creep-fatigue modelled here.
@@ -222,8 +259,8 @@ STRIDE threat model with 7 assessed threats:
 
 Every equation and constant in this package is tagged to its origin, in three tiers:
 
-- **T1 (published form or paper):** the Norton, MPC Omega, Larson-Miller and parabolic oxidation equation forms; the Coffin-Manson coefficients from Fournier et al. 2008; the creep single-point anchor from NIMS Creep Data Sheet 43A.
-- **T2 (derived):** the Norton pre-exponential `A` is *calibrated* to the single NIMS 43A point.
+- **T1 (published form or paper):** the Norton, MPC Omega, Larson-Miller and parabolic oxidation equation forms; the Coffin-Manson coefficients from Fournier et al. 2008.
+- **T2 (derived):** the Norton pre-exponential `A` is solved from one stated point that the 2025 NIMS data sheet does not reproduce.
 - **T3 (assumed):** every row flagged **[ASSUMED]** in the Key Assumptions table. The (0.1, 0.01) envelope intersection is the value commonly cited for 9Cr-1Mo-V in ASME III-5 and was not checked against the code text.
 
 Where a value is an assumption rather than a standard number it is flagged, not presented as measured.

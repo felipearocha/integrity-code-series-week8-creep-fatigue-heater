@@ -46,9 +46,10 @@ CTE = 12.5e-6  # 1/K, mean CTE 20-565C [ASSUMED] typical for 9Cr-1Mo-V
 
 # ---------------------------------------------------------------------------
 # Norton creep law: d(eps_cr)/dt = A * sigma^n * exp(-Q_cr / (R*T))
-# Calibrated to NIMS Data Sheet 43A for T91 at 550-600C
+# A is set from one stated point attributed to NIMS Data Sheet 43A. The 2025 NIMS sheet
+# does not reproduce it: see validation/measured/compare.py
 # ---------------------------------------------------------------------------
-NORTON_A = 7.86e-57  # 1/(s * Pa^n), calibrated to NIMS 43A: 1e-8 /s at 100 MPa, 600C
+NORTON_A = 7.86e-57  # 1/(s * Pa^n), set from 1e-8 /s at 100 MPa, 600C
 NORTON_N = 10.5  # stress exponent at 550-600C, NIMS 43A
 NORTON_Q = 600.0e3  # J/mol, activation energy, Maruyama et al. 2001
 

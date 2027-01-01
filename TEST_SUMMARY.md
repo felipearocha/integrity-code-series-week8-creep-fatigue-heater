@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive pytest test suite with **334 total tests** across 9 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
+A comprehensive pytest test suite with **338 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
 
 ## Test Files and Coverage
 
@@ -10,7 +10,7 @@ A comprehensive pytest test suite with **334 total tests** across 9 test files, 
 Tests for `src/creep_engine.py`: Norton power-law creep, Larson-Miller parameter, rupture time, Omega method, hoop stress, and integration routines.
 
 **Test Classes:**
-- `TestNortonCreepRate` (9 tests) - Zero/positive stress, temperature/stress monotonicity, benchmark validation
+- `TestNortonCreepRate` (9 tests) - Zero/positive stress, temperature/stress monotonicity, benchmark check
 - `TestLarsonMillerParameter` (6 tests) - Formula, bounds checking, monotonicity
 - `TestRuptureStressFromLMP` (4 tests) - Reference points, monotonic relationships
 - `TestRuptureTimeAPI530` (5 tests) - Physical reasonableness, parameter sensitivity
@@ -128,6 +128,9 @@ Tests for project structure, file existence and figure generation.
 - `TestGitIgnorePatterns` (2 tests) - Import capability
 - `TestFigures` (1 test) - Every figure in assets/ is written
 
+### 10. **test_measured.py** - 4 tests
+Transcription checks for the published data in `validation/measured/` and a run of the comparison script. They do not assert agreement.
+
 ## Test Coverage by Domain
 
 ### Creep Mechanics
@@ -204,7 +207,7 @@ Tests for project structure, file existence and figure generation.
 - Boundary conditions
 - Numerical precision limits
 
-### 2. **Physics Validation**
+### 2. **Physics Verification**
 - Monotonicity checks (e.g., higher T → shorter life)
 - Conservation principles (damage accumulation)
 - Known benchmarks (e.g., Norton rate at 873K/100MPa ≈ 1e-8/s)
@@ -254,11 +257,11 @@ pytest tests/ -k "test_zero_stress" -v
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 334 |
-| **Test Files** | 9 |
+| **Total Tests** | 338 |
+| **Test Files** | 10 |
 | **Test Classes** | 77 |
 | **Lines of Test Code** | ~4,000 |
-| **Pass Rate** | 100% (334/334) |
+| **Pass Rate** | 100% (338/338) |
 | **Execution Time** | 2 to 11 seconds (warm vs cold start) |
 
 ## Fixtures

@@ -86,7 +86,7 @@ class TestNortonCreepRate:
         sigma = 100.0e6  # 100 MPa
         rate = creep_engine.norton_creep_rate(sigma, T)
 
-        # Expect rate ~1e-8 /s per NIMS calibration
+        # Expect rate ~1e-8 /s, the point A was set from
         assert 1.0e-9 < rate < 1.0e-7, \
             f"Rate at 873K/100MPa should be ~1e-8/s, got {rate:.3e}"
 
