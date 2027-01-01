@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 330 passing](https://img.shields.io/badge/tests-330%20passing-brightgreen.svg)](tests)
+[![Tests: 331 passing](https://img.shields.io/badge/tests-331%20passing-brightgreen.svg)](tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172467.svg)](https://doi.org/10.5281/zenodo.20172467)
 
@@ -38,28 +38,28 @@ Values at the 100,000 h design life, from `python run_all.py`.
 
 The creep rate and rupture laws were replaced by the NIMS 2025 Grade T91 tube regressions. The archived release (v1.0.1, Zenodo) predates this change and carries the previous creep laws.
 
-| Published result | Previous | New |
-|---|---|---|
-| Design (580 C, 5 MPa): D_creep | 0.043 | 0.016 |
-| Design: headroom to the envelope | 22x | 61x |
-| Design: predicted rupture time | 2.4 million h | 6.4 million h (extrapolated) |
-| Hot spot +40 C: D_creep | 0.647 | 0.268 |
-| Hot spot: headroom to the envelope | 1.5x | 3.5x |
-| Creep damage ratio, hot spot / design | 15x | 17x |
-| Envelope crossed at 100,000 h | +46 C (626 C) | +59 C (639 C) |
-| D_fatigue, design and hot spot | 0.006 | 0.006 |
-| Sweep samples surviving 100,000 h | 77% | 88% |
-| Failures: envelope / strain limit (of 2,000) | 205 / 252 | 245 / 0 |
-| Spearman: temperature, pressure, wall | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
-| Spearman: delta T, cycles per year | -0.03, 0.00 | -0.01, -0.04 |
-| Surrogate held-out R2 (log life) | 0.952 | 0.943 |
-| Omega branch failure time | 36,300 h | 36,300 h |
+| Published result | v1.0.1 (archived) | main before this change | New |
+|---|---|---|---|
+| Design (580 C, 5 MPa): D_creep | 0.043 | 0.043 | 0.016 |
+| Design: headroom to the envelope | 2.3x | 22x | 61x |
+| Design: predicted rupture time | not published | 2.4 million h | 6.4 million h (extrapolated) |
+| Hot spot +40 C: D_creep | 0.647 | 0.647 | 0.268 |
+| Hot spot: headroom to the envelope | "Exceeded, Fail" | 1.5x | 3.5x |
+| Creep damage ratio, hot spot / design | 15x | 15x | 17x |
+| Envelope crossed at 100,000 h | not published | +46 C (626 C) | +59 C (639 C) |
+| D_fatigue, design and hot spot | 0.003 | 0.006 | 0.006 |
+| Sweep samples surviving 100,000 h | not published | 77% | 88% |
+| Failures: envelope / strain limit (of 2,000) | not published | 205 / 252 | 245 / 0 |
+| Spearman: temperature, pressure, wall | -0.59, -0.50, +0.40 | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
+| Spearman: delta T, cycles per year | -0.08, -0.15 | -0.03, 0.00 | -0.01, -0.04 |
+| Surrogate held-out R2 (log life) | not published | 0.952 | 0.943 |
+| Omega branch failure time | not published | 36,300 h | 36,300 h |
 
 ![Hoop stress and wall thickness, NIMS-rate and Omega creep strain, creep-fatigue damage path, and tube life over temperature and pressure](assets/hero_creep_fatigue_week8.png)
 
 ## Sensitivity Analysis (Monte Carlo)
 
-2,000 Latin Hypercube samples across 5 parameters. 88% of samples survive to 100,000 h, so life is censored there and the correlations below are rank correlations on censored data. The creep laws are extrapolated in 88% of samples.
+2,000 Latin Hypercube samples across 5 parameters. 88% of samples survive to 100,000 h, so life is censored there and the correlations below are rank correlations on censored data. The creep laws are extrapolated in 88% of samples. 245 samples fail; the life histogram counts 244, because one fails on the last step, at exactly 100,000 h.
 
 | Parameter | Spearman rho | Effect |
 |-----------|-------------|--------|
@@ -189,7 +189,7 @@ src/
 └── utils.py               Unit conversions
 tests/
 ├── conftest.py            Fixtures and path setup
-├── test_creep.py          38 tests — NIMS rate and rupture, Omega, hoop stress
+├── test_creep.py          39 tests — NIMS rate and rupture, Omega, hoop stress
 ├── test_oxidation.py      38 tests — parabolic kinetics, wall degradation
 ├── test_fatigue.py        43 tests — Coffin-Manson, thermal strain
 ├── test_creep_fatigue.py  36 tests — ASME III-5 envelope, damage rules

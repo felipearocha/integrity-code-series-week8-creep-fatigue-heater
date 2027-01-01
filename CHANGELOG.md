@@ -15,22 +15,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The archived release (v1.0.1, Zenodo) predates this change and carries the previous creep laws.
 
-| Published result | Previous | New |
-|---|---|---|
-| Design (580 C, 5 MPa): D_creep | 0.043 | 0.016 |
-| Design: headroom to the envelope | 22x | 61x |
-| Design: predicted rupture time | 2.4 million h | 6.4 million h (extrapolated) |
-| Hot spot +40 C: D_creep | 0.647 | 0.268 |
-| Hot spot: headroom to the envelope | 1.5x | 3.5x |
-| Creep damage ratio, hot spot / design | 15x | 17x |
-| Envelope crossed at 100,000 h | +46 C (626 C) | +59 C (639 C) |
-| D_fatigue, design and hot spot | 0.006 | 0.006 |
-| Sweep samples surviving 100,000 h | 77% | 88% |
-| Failures: envelope / strain limit (of 2,000) | 205 / 252 | 245 / 0 |
-| Spearman: temperature, pressure, wall | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
-| Spearman: delta T, cycles per year | -0.03, 0.00 | -0.01, -0.04 |
-| Surrogate held-out R2 (log life) | 0.952 | 0.943 |
-| Omega branch failure time | 36,300 h | 36,300 h |
+| Published result | v1.0.1 (archived) | main before this change | New |
+|---|---|---|---|
+| Design (580 C, 5 MPa): D_creep | 0.043 | 0.043 | 0.016 |
+| Design: headroom to the envelope | 2.3x | 22x | 61x |
+| Design: predicted rupture time | not published | 2.4 million h | 6.4 million h (extrapolated) |
+| Hot spot +40 C: D_creep | 0.647 | 0.647 | 0.268 |
+| Hot spot: headroom to the envelope | "Exceeded, Fail" | 1.5x | 3.5x |
+| Creep damage ratio, hot spot / design | 15x | 15x | 17x |
+| Envelope crossed at 100,000 h | not published | +46 C (626 C) | +59 C (639 C) |
+| D_fatigue, design and hot spot | 0.003 | 0.006 | 0.006 |
+| Sweep samples surviving 100,000 h | not published | 77% | 88% |
+| Failures: envelope / strain limit (of 2,000) | not published | 205 / 252 | 245 / 0 |
+| Spearman: temperature, pressure, wall | -0.59, -0.50, +0.40 | -0.53, -0.42, +0.34 | -0.43, -0.34, +0.29 |
+| Spearman: delta T, cycles per year | -0.08, -0.15 | -0.03, 0.00 | -0.01, -0.04 |
+| Surrogate held-out R2 (log life) | not published | 0.952 | 0.943 |
+| Omega branch failure time | not published | 36,300 h | 36,300 h |
 
 ### Fixed
 - `simulate_tube_life`: a failed run reported 0 h and zeroed the last history entry. Omega baseline 0 h -> 36,300 h. All 457 failed sweep samples had 0 h life and 100% wall loss.

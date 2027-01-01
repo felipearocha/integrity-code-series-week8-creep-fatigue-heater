@@ -16,6 +16,11 @@ Split and acceptance criterion, fixed before the law was changed (2027-01-01):
                Monkman-Grant line (Table 3) within two standard errors (SEE 0.091 in log10).
   Minimum rate: no independent Grade 91 data used, so no validation claim for it.
   Not blind:   the same tests and regressions were already compared with the previous laws.
+
+Deviation, noted 2027-01-01 after the split above was committed: Table 4 (proof stress, the source's
+regime boundary) is not used. The src law takes the shorter of the two Table 7 branches, because the
+boundary rule misses one Table 8(a) entry and jumps at the boundary. For all 18 hold-out tests both
+rules pick the same branch, so the hold-out numbers do not depend on this choice.
 """
 
 import csv
@@ -37,7 +42,7 @@ from src.creep_engine import (hoop_stress_thin_wall, is_extrapolated,  # noqa: E
 # Kimura et al. (2025) Table 3, T91 tube: log10(t_r [h]) = A + B log10(rate [%/h]), SEE in log10 h
 NIMS_MG = (0.9594725, -0.8301514)
 NIMS_MG_SEE = 0.091
-# Range of rate x time at the 500-700 C strengths of the previous comparison (550-650 C rows), %
+# Range of rate x time at the 20 Table 8(a) strengths from 550 to 650 C, %
 NIMS_PRODUCT_PCT = (1.3, 6.3)
 
 PER_S_TO_PCT_PER_H = 3600.0 * 100.0

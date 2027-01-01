@@ -2,16 +2,16 @@
 
 ## Overview
 
-A comprehensive pytest test suite with **330 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
+A comprehensive pytest test suite with **331 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
 
 ## Test Files and Coverage
 
-### 1. **test_creep.py** - 38 tests
+### 1. **test_creep.py** - 39 tests
 Tests for `src/creep_engine.py`: NIMS T91 minimum creep rate and rupture time, Omega method, hoop stress, and integration routines.
 
 **Test Classes:**
 - `TestMinCreepRate` (8 tests) - Zero/positive stress, temperature/stress monotonicity, benchmark hand value
-- `TestNimsLaw` (5 tests) - Printed coefficients, Table 8(a), Monkman-Grant consistency, validity range
+- `TestNimsLaw` (6 tests) - Printed coefficients, branch choice, Table 8(a), Monkman-Grant consistency, validity range
 - `TestRuptureTime` (3 tests) - Zero stress, temperature and stress monotonicity
 - `TestOmegaCreepRate` (3 tests) - Strain acceleration, initial conditions
 - `TestOmegaRuptureTime` (2 tests) - Formula validation
@@ -138,7 +138,7 @@ Transcription checks for the published data in `validation/measured/` and a run 
 - Monkman-Grant consistency and validity range
 - Omega method (API 579-1 Part 10)
 - Rupture time and strain predictions
-- **Total: 38 creep-specific tests**
+- **Total: 39 creep-specific tests**
 
 ### Oxidation
 - Parabolic kinetics (Wagner law)
@@ -255,11 +255,11 @@ pytest tests/ -k "test_zero_stress" -v
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 330 |
+| **Total Tests** | 331 |
 | **Test Files** | 10 |
 | **Test Classes** | 76 |
 | **Lines of Test Code** | ~4,000 |
-| **Pass Rate** | 100% (330/330) |
+| **Pass Rate** | 100% (331/331) |
 | **Execution Time** | 2 to 11 seconds (warm vs cold start) |
 
 ## Fixtures

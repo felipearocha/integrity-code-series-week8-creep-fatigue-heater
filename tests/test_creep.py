@@ -94,8 +94,17 @@ class TestNimsLaw:
         rows = _table_8a()
         assert len(rows) == 33
         for T_C, stress, hours in rows:
-            t = creep_engine.rupture_time(stress * 1e6, T_C + 273.15)
-            assert t == pytest.approx(hours, rel=0.07), (T_C, stress, hours)
+            # The printed strength is rounded to 1 MPa: the time must lie within +/- 0.5 MPa
+            assert (creep_engine.rupture_time((stress + 0.5) * 1e6, T_C + 273.15) <= hours
+                    <= creep_engine.rupture_time((stress - 0.5) * 1e6, T_C + 273.15)), (T_C, stress)
+
+    def test_half_proof_stress_boundary_misses_one_entry(self, creep_engine, config):
+        """Why the shorter branch is used. Table 4 proof stress at 650 C puts 93 MPa in the
+        low-stress regime, whose branch gives 1,736 h where Table 8(a) prints 1,000 h."""
+        proof = 10 ** (2.7539 - 1.0376e-3 * 650 + 4.6529e-6 * 650**2 - 6.4261e-9 * 650**3)
+        assert 93.0 < 0.5 * proof
+        low = creep_engine._nims(config.NIMS_RUPTURE, 93.0e6, 923.15)["low"]
+        assert 10**low == pytest.approx(1736.0, rel=0.005)
 
     def test_monkman_grant_consistency(self, creep_engine):
         """Rate x rupture time follows the Table 3 line, log10 t_r = 0.9594725
