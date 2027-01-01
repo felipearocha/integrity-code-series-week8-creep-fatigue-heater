@@ -6,30 +6,16 @@ import os
 import sys
 
 import numpy as np
-import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation", "measured"))
 
 import compare  # noqa: E402
 
 
-def test_nims_table_8_and_7_agree():
-    """Two independent transcriptions: Table 7 coefficients return the Table 8(a) times."""
+def test_table_8a_transcription():
     rows = compare.read("nims2025_tube_rupture.csv")
-    assert len(rows) == 20
+    assert len(rows) == 33
     assert [int(r["stress_MPa"]) for r in rows if r["T_C"] == "600"] == [189, 155, 124, 77]
-    for r in rows:
-        t = compare.nims(compare.NIMS_RUPTURE, float(r["T_C"]), float(r["stress_MPa"]), r["regime"])
-        assert t == pytest.approx(float(r["time_h"]), rel=0.05)  # strengths are printed to 1 MPa
-
-
-def test_nims_table_9_agrees_with_table_3():
-    """Minimum rate (Table 9) and rupture time satisfy the Monkman-Grant line of Table 3,
-    within two of its standard errors (SEE 0.091 in log10 hours, tube)."""
-    A, B = compare.NIMS_MG
-    for r in compare.read("nims2025_tube_rupture.csv"):
-        rate = compare.nims(compare.NIMS_RATE, float(r["T_C"]), float(r["stress_MPa"]), r["regime"])
-        assert abs(A + B * np.log10(rate) - np.log10(float(r["time_h"]))) < 2 * 0.091
 
 
 def test_shigeyama_table_a2():
@@ -49,5 +35,11 @@ def test_comparison_script_runs(tmp_path):
     figure = tmp_path / "comparison.png"
     groups = compare.main(figure)
     assert figure.stat().st_size > 0
-    assert sum(len(v) for v in groups.values()) == 20 + 18 + 20
+    assert sum(len(v) for v in groups.values()) == 33 + 18
     assert all(np.isfinite(v).all() and min(v) > 0 for v in groups.values())
+
+
+def test_holdout_criterion_is_the_one_fixed_beforehand():
+    assert compare.verdict([0.6, 0.6, 1.9, 1.9, 5.0, 5.0]) == "PASS"
+    assert compare.verdict([0.6, 0.6, 1.9, 2.1, 5.0, 5.0]).startswith("FAIL")  # 3 of 6
+    assert compare.verdict([0.6, 2.1, 2.1, 2.1, 2.1, 2.1]).startswith("FAIL")  # median 2.1

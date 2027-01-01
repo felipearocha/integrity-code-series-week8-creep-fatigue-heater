@@ -121,7 +121,7 @@ class TestParametricSweep:
 
         required_keys = {
             "life_hours", "failure_mode", "D_f_final", "D_c_final",
-            "max_creep_strain", "max_wall_loss_frac"
+            "max_creep_strain", "max_wall_loss_frac", "extrapolated"
         }
         assert set(results.keys()) == required_keys
 

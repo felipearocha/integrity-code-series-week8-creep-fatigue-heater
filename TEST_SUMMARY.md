@@ -2,22 +2,21 @@
 
 ## Overview
 
-A comprehensive pytest test suite with **338 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
+A comprehensive pytest test suite with **331 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
 
 ## Test Files and Coverage
 
-### 1. **test_creep.py** - 46 tests
-Tests for `src/creep_engine.py`: Norton power-law creep, Larson-Miller parameter, rupture time, Omega method, hoop stress, and integration routines.
+### 1. **test_creep.py** - 39 tests
+Tests for `src/creep_engine.py`: NIMS T91 minimum creep rate and rupture time, Omega method, hoop stress, and integration routines.
 
 **Test Classes:**
-- `TestNortonCreepRate` (9 tests) - Zero/positive stress, temperature/stress monotonicity, benchmark check
-- `TestLarsonMillerParameter` (6 tests) - Formula, bounds checking, monotonicity
-- `TestRuptureStressFromLMP` (4 tests) - Reference points, monotonic relationships
-- `TestRuptureTimeAPI530` (5 tests) - Physical reasonableness, parameter sensitivity
+- `TestMinCreepRate` (8 tests) - Zero/positive stress, temperature/stress monotonicity, benchmark hand value
+- `TestNimsLaw` (6 tests) - Printed coefficients, branch choice, Table 8(a), Monkman-Grant consistency, validity range
+- `TestRuptureTime` (3 tests) - Zero stress, temperature and stress monotonicity
 - `TestOmegaCreepRate` (3 tests) - Strain acceleration, initial conditions
 - `TestOmegaRuptureTime` (2 tests) - Formula validation
 - `TestHoopStress` (6 tests) - Barlow's formula, stress scaling
-- `TestNortonIntegration` (5 tests) - Convergence, strain accumulation
+- `TestMinRateIntegration` (5 tests) - Convergence, strain accumulation
 - `TestOmegaIntegration` (4 tests) - Rupture reaching, rate acceleration
 - `TestIntegrationMonotonicity` (2 tests) - Physics monotonicity checks
 
@@ -77,7 +76,7 @@ Tests for `src/tube_model.py`: Integrated creep-fatigue-oxidation simulation.
 - `TestCreepStrainLimits` (2 tests) - Failure criteria
 - `TestWallThicknessLimits` (1 test) - Wall loss limits
 - `TestFailureRecord` (3 tests) - Failure time and final state against the closed form
-- `TestStressBeyondLMPFit` (1 test) - Overstress counts as creep damage
+- `TestStressBeyondData` (1 test) - Overstress counts as creep damage
 - `TestKeyResults` (4 tests) - README key results against hand calculations
 - `TestEnvelopeCrossingTime` (1 test) - Envelope crossing time against the closed form
 
@@ -129,17 +128,17 @@ Tests for project structure, file existence and figure generation.
 - `TestFigures` (1 test) - Every figure in assets/ is written
 
 ### 10. **test_measured.py** - 4 tests
-Transcription checks for the published data in `validation/measured/` and a run of the comparison script. They do not assert agreement.
+Transcription checks for the published data in `validation/measured/` and a run of the comparison script. They do not assert agreement. The hold-out criterion fixed before the law change is tested on synthetic ratios.
 
 ## Test Coverage by Domain
 
 ### Creep Mechanics
-- Norton power-law rate equations
-- Temperature and stress exponents
-- Larson-Miller parameter (API 530)
+- NIMS T91 minimum creep rate
+- NIMS T91 Larson-Miller rupture time
+- Monkman-Grant consistency and validity range
 - Omega method (API 579-1 Part 10)
 - Rupture time and strain predictions
-- **Total: 46 creep-specific tests**
+- **Total: 39 creep-specific tests**
 
 ### Oxidation
 - Parabolic kinetics (Wagner law)
@@ -210,12 +209,11 @@ Transcription checks for the published data in `validation/measured/` and a run 
 ### 2. **Physics Verification**
 - Monotonicity checks (e.g., higher T → shorter life)
 - Conservation principles (damage accumulation)
-- Known benchmarks (e.g., Norton rate at 873K/100MPa ≈ 1e-8/s)
+- Known benchmarks (e.g., minimum rate at 873K/100MPa = 1.7e-10/s, NIMS 2025 Table 9)
 - Dimensional analysis
 
 ### 3. **Formula Verification**
-- Norton: ε̇ = A·σⁿ·exp(-Q/RT)
-- LMP: T·(C + log₁₀(t_r))
+- NIMS: log₁₀(y) = (b0 + b1·L + b2·L² + b3·L³)/T - C, L = log₁₀(σ/MPa)
 - Barlow: σ_h = P·D_mean/(2t)
 - Coffin-Manson: Δε = C₁·Nf^(-β₁) + C₂·Nf^(-β₂)
 
@@ -257,11 +255,11 @@ pytest tests/ -k "test_zero_stress" -v
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 338 |
+| **Total Tests** | 331 |
 | **Test Files** | 10 |
-| **Test Classes** | 77 |
+| **Test Classes** | 76 |
 | **Lines of Test Code** | ~4,000 |
-| **Pass Rate** | 100% (338/338) |
+| **Pass Rate** | 100% (331/331) |
 | **Execution Time** | 2 to 11 seconds (warm vs cold start) |
 
 ## Fixtures

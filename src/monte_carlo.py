@@ -67,7 +67,7 @@ def run_sweep(n_samples: int = None, seed: int = None,
     n_samples : int, optional
     seed : int, optional
     use_omega : bool
-        Use Omega method vs Norton.
+        Use Omega method instead of the NIMS minimum creep rate.
     dt_hours : float
         Time step (larger than baseline for speed).
     total_hours : float, optional
@@ -82,6 +82,7 @@ def run_sweep(n_samples: int = None, seed: int = None,
         'D_c_final' : ndarray
         'max_creep_strain' : ndarray
         'max_wall_loss_frac' : ndarray
+        'extrapolated' : ndarray of bool
     """
     if total_hours is None:
         total_hours = config.SIM_TOTAL_HOURS
@@ -95,6 +96,7 @@ def run_sweep(n_samples: int = None, seed: int = None,
     D_c_final = np.zeros(n)
     max_creep_strain = np.zeros(n)
     max_wall_loss_frac = np.zeros(n)
+    extrapolated = np.zeros(n, dtype=bool)
 
     for i in range(n):
         T_i = samples[i, 0]
@@ -115,6 +117,7 @@ def run_sweep(n_samples: int = None, seed: int = None,
         )
 
         life_hours[i] = res.failure_time_hours
+        extrapolated[i] = res.extrapolated
         failure_modes.append(res.failure_mode)
         D_f_final[i] = res.D_fatigue[-1] if len(res.D_fatigue) > 0 else 0.0
         D_c_final[i] = res.D_creep[-1] if len(res.D_creep) > 0 else 0.0
@@ -130,6 +133,7 @@ def run_sweep(n_samples: int = None, seed: int = None,
         "D_c_final": D_c_final,
         "max_creep_strain": max_creep_strain,
         "max_wall_loss_frac": max_wall_loss_frac,
+        "extrapolated": extrapolated,
     }
 
     return samples, results

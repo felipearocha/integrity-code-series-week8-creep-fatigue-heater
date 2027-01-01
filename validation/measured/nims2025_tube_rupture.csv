@@ -1,27 +1,40 @@
 # Source: K. Kimura, Y. Taniuchi, K. Sekido, T. Nojima, T. Hatakeyama, K. Sawada (2025),
 # "Creep data sheet for 9Cr-1Mo-V-Nb steel tubes, plates and pipe", Sci. Technol. Adv. Mater.: Methods 5(1):2588872.
-# DOI: 10.1080/27660400.2025.2588872. Licence: CC BY 4.0. Table 8(a), Grade T91 tubes (heats MGA-MGG), 550-650 C rows.
+# DOI: 10.1080/27660400.2025.2588872. Licence: CC BY 4.0. Table 8(a), Grade T91 tubes (heats MGA-MGG), all rows (500-700 C).
 # stress_MPa is the rupture strength at time_h from the authors' Larson-Miller region-splitting regression
 # of their rupture tests (Table 7). It is a regression of measurements, not individual test points.
-# regime: the Table 7 branch that returns time_h at stress_MPa (rows transcribed from the typeset table).
-T_C,time_h,stress_MPa,regime
-550,100,276,high
-550,1000,236,high
-550,10000,200,high
-550,100000,153,low
-575,100,231,high
-575,1000,193,high
-575,10000,160,high
-575,100000,110,low
-600,100,189,high
-600,1000,155,high
-600,10000,124,low
-600,100000,77,low
-625,100,152,high
-625,1000,121,high
-625,10000,89,low
-625,100000,54,low
-650,100,120,high
-650,1000,93,high
-650,10000,63,low
-650,100000,36,low
+# Rows transcribed from the typeset table.
+T_C,time_h,stress_MPa
+500,1000,335
+500,10000,294
+500,100000,256
+525,100,325
+525,1000,284
+525,10000,245
+525,100000,209
+550,100,276
+550,1000,236
+550,10000,200
+550,100000,153
+575,100,231
+575,1000,193
+575,10000,160
+575,100000,110
+600,100,189
+600,1000,155
+600,10000,124
+600,100000,77
+625,100,152
+625,1000,121
+625,10000,89
+625,100000,54
+650,100,120
+650,1000,93
+650,10000,63
+650,100000,36
+675,100,92
+675,1000,70
+675,10000,44
+700,100,70
+700,1000,53
+700,10000,30
