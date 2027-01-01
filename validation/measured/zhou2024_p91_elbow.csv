@@ -1,0 +1,15 @@
+# Source: H. Zhou, J. Li, J. Liu, P. Yu, X. Liu, Z. Fan, A. Hu, Y. He (2024), "Significant reduction in creep life
+# of P91 steam pipe elbow caused by an aberrant microstructure after short-term service", Sci. Rep. 14:5216.
+# DOI: 10.1038/s41598-024-55557-w. Licence: CC BY 4.0.
+# Table 2, creep rupture tests. Main steam pipe elbow after 20,000 h at about 550 C, described by the authors as an
+# aberrant mis-heat treated steel. Table 1: 0.14 C, above the 0.08-0.12 % the authors quote as the code limit.
+material,condition,T_C,stress_MPa,time_h
+elbow,aberrant service-exposed,550,120,5524
+elbow,aberrant service-exposed,550,130,1598
+elbow,aberrant service-exposed,550,140,594
+elbow,aberrant service-exposed,575,100,1550
+elbow,aberrant service-exposed,575,120,363
+elbow,aberrant service-exposed,575,140,54
+elbow,aberrant service-exposed,600,85,2739
+elbow,aberrant service-exposed,600,95,767
+elbow,aberrant service-exposed,600,105,116

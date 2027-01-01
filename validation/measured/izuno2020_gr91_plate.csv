@@ -1,0 +1,25 @@
+# Source: H. Izuno, M. Demura, M. Tabuchi, Y. Mototake, M. Okada (2020), "Data-based selection of creep constitutive
+# models for high-Cr heat-resistant steel", Sci. Technol. Adv. Mater. 21(1):219-228.
+# DOI: 10.1080/14686996.2020.1738268. Licence: CC BY 4.0.
+# Table 3, creep rupture time and minimum creep rate. Temperatures printed as 823, 873 and 923 K.
+# Virgin Gr.91 plate (Table 2: 0.10 C, 8.87 Cr, 0.93 Mo, 0.19 V, 0.07 Nb, 0.06 N), tested at NIMS. Its composition
+# is none of the 11 heats in Table 2 of Kimura et al. (2025), so it is not in the tube regression.
+# One correction: the table prints the "923" temperature label on the row above its block, on the 90 MPa,
+# 73960.9 h test. That row is 873 K: the text names an 873 K / 90 MPa test, and the next row is 90 MPa at 923 K
+# with 928.0 h.
+material,condition,T_C,stress_MPa,time_h,min_rate_per_h
+plate,virgin,550,240,290.7,1.76e-4
+plate,virgin,550,220,2392.5,1.05e-5
+plate,virgin,550,200,10432.9,3.58e-6
+plate,virgin,550,190,18514.7,1.44e-6
+plate,virgin,550,170,47104.5,3.46e-7
+plate,virgin,600,160,501.4,9.65e-5
+plate,virgin,600,140,2550.2,1.48e-5
+plate,virgin,600,130,6036.8,5.33e-6
+plate,virgin,600,110,19907.0,9.60e-7
+plate,virgin,600,100,40307.4,5.48e-7
+plate,virgin,600,90,73960.9,2.83e-7
+plate,virgin,650,90,928.0,3.50e-5
+plate,virgin,650,80,2726.1,1.18e-5
+plate,virgin,650,70,8385.6,4.75e-6
+plate,virgin,650,50,60181.2,6.19e-7

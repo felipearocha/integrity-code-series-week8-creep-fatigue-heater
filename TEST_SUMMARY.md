@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive pytest test suite with **331 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
+A comprehensive pytest test suite with **333 total tests** across 10 test files, providing extensive coverage of the fired heater tube life prediction system that couples creep, fatigue, and oxidation mechanisms.
 
 ## Test Files and Coverage
 
@@ -127,7 +127,7 @@ Tests for project structure, file existence and figure generation.
 - `TestGitIgnorePatterns` (2 tests) - Import capability
 - `TestFigures` (1 test) - Every figure in assets/ is written
 
-### 10. **test_measured.py** - 4 tests
+### 10. **test_measured.py** - 6 tests
 Transcription checks for the published data in `validation/measured/` and a run of the comparison script. They do not assert agreement. The hold-out criterion fixed before the law change is tested on synthetic ratios.
 
 ## Test Coverage by Domain
@@ -255,11 +255,11 @@ pytest tests/ -k "test_zero_stress" -v
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 331 |
+| **Total Tests** | 333 |
 | **Test Files** | 10 |
 | **Test Classes** | 76 |
 | **Lines of Test Code** | ~4,000 |
-| **Pass Rate** | 100% (331/331) |
+| **Pass Rate** | 100% (333/333) |
 | **Execution Time** | 2 to 11 seconds (warm vs cold start) |
 
 ## Fixtures

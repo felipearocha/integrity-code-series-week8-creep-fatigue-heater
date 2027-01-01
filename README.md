@@ -5,7 +5,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 331 passing](https://img.shields.io/badge/tests-331%20passing-brightgreen.svg)](tests)
+[![Tests: 333 passing](https://img.shields.io/badge/tests-333%20passing-brightgreen.svg)](tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172467.svg)](https://doi.org/10.5281/zenodo.20172467)
 
@@ -32,7 +32,7 @@ Values at the 100,000 h design life, from `python run_all.py`.
 
 > A 40 C hot spot increases creep damage by **17x**. It still sits inside the envelope at 100,000 h. The envelope is crossed at about **+59 C (639 C)**, at the end of the design life.
 
-**Read these with three limits.** The design point (42.5 MPa, 580 C) is **outside the data behind the creep laws**: the predicted rupture time there is 6.4 million h and the source stops at 100,000 h. The rupture curve is a **mean** curve, not a minimum design curve. Against single tests on virgin material it runs from 0.43 to 4.8 times the measured life (see [Comparison with measurements](#comparison-with-measurements)).
+**Read these with three limits.** The design point (42.5 MPa, 580 C) is **outside the data behind the creep laws**: the predicted rupture time there is 6.4 million h and the source stops at 100,000 h. The rupture curve is a **mean** curve, not a minimum design curve. Against single tests on virgin material it runs from 0.43 to 4.8 times the measured life (median 1.05, 21 tests) (see [Comparison with measurements](#comparison-with-measurements)).
 
 ### Change from the previously published values
 
@@ -156,18 +156,37 @@ The split and the acceptance criterion were written into `compare.py` and commit
 | Hold-out, service-exposed | 9 | 6.5 | 7.3 | 2.3 | 10 | 0% |
 | Hold-out, renormalised | 3 | 3.5 | 2.4 | 1.9 | 6.1 | 33% |
 | Hold-out, all | 18 | 4.3 | 4.5 | 0.43 | 10 | 28% |
+| Added later, virgin plate | 15 | 1.1 | 1.1 | 0.44 | 2.8 | 87% (13 of 15) |
+| Added later, aberrant service-exposed elbow | 9 | 172 | 152 | 23 | 513 | 0% |
 
 **Verdict: the virgin-material criterion is met, with no margin on the count.** The evidence is narrow: 6 tests, two heats (a plate and a pipe, against a tube law), one temperature, up to 38,440 h. The law **over-predicts the life of service-exposed steel by 2 to 10 times** and must not be used for it.
 
-![Model against published rupture time, and the product of model minimum rate and rupture time](validation/measured/comparison.png)
+### Data added after the law was fixed
+
+These were found later. No criterion was set for them in advance, so they do not enter the verdict above.
+
+- **Virgin Gr.91 plate** (Izuno et al. 2020, [doi:10.1080/14686996.2020.1738268](https://doi.org/10.1080/14686996.2020.1738268), Table 3, CC BY 4.0): 15 rupture times and minimum creep rates at 550, 600 and 650 C, 50 to 240 MPa, 290 to 73,961 h. Tested at NIMS, the laboratory behind the regressions, but on a plate whose composition is none of the 11 data sheet heats. One temperature label is printed a row early in the source; the correction is explained in the CSV header.
+- **Aberrant P91 elbow** (Zhou et al. 2024, [doi:10.1038/s41598-024-55557-w](https://doi.org/10.1038/s41598-024-55557-w), Table 2, CC BY 4.0): 9 rupture times at 550 to 600 C after 20,000 h of service, from a mis-heat-treated pipe with 0.14 C. The law **over-predicts its life by 23 to 513 times**.
+- **Base metal rate point** (Wang et al. 2020, [doi:10.3390/ma13183985](https://doi.org/10.3390/ma13183985), Table 2, CC BY 4.0): one minimum creep rate at 650 C and 100 MPa, steel with 0.061 C.
+
+All 21 virgin tests of the two sources (6 hold-out, 15 plate) are inside the validity range: median model/measured 1.05, 0.43 to 4.8, 17 of 21 within a factor of 2. None is outside it. Of the service-exposed tests, the 9 Shigeyama tests are inside (median 7.3), and the elbow has 5 inside (median 172, 23 to 513) and 4 outside (median 127, 68 to 272), split on the predicted time as `is_extrapolated` does.
+
+| Minimum creep rate, model / measured | n | mean | median | min | max | within factor 2 |
+|---|---|---|---|---|---|---|
+| Virgin plate (Izuno 2020) | 15 | 0.86 | 0.81 | 0.30 | 1.2 | 93% (14 of 15) |
+| Virgin base metal (Wang 2020) | 1 | | 4.7 | | | 0% |
+
+**Extrapolation of the design case.** The mean rupture time reaches 100,000 h at 102.4 MPa for 580 C and at 77.3 MPa for 600 C, 2.4 and 1.8 times the design hoop stress of 42.5 MPa.
+
+![Model against published rupture time, consistency of rate and rupture time, and model against published minimum creep rate](validation/measured/comparison.png)
 
 **Consistency.** Inside the validity range, minimum rate times rupture time is 1.3 to 6.2% and stays within 0.15 in log10 of the NIMS Monkman-Grant line (limit 0.18, two standard errors). The previous pair of laws ran from 0.0015% to 117% over the sampled inputs; the same inputs now give 0.32 to 2.6%, the low end from extrapolated states.
 
 **Not validated:**
 
 - The design point (42.5 MPa, 580 C) and anything else beyond 100,000 h.
-- The minimum creep rate: no independent Grade T91 rate data were used.
-- Any temperature other than 625 C against independent tests, and tube product form.
+- The minimum creep rate beyond one plate from the same laboratory as the regressions and one base metal point.
+- Temperatures below 550 C or above 650 C against these tests, and tube product form.
 - The Omega branch, primary and tertiary creep, and the 5% strain limit.
 - Oxide growth and wall thinning, Coffin-Manson fatigue, the creep-fatigue envelope and the coupled tube life.
 - Service-exposed material, multiaxial stress and the fireside or process environment.
@@ -198,7 +217,7 @@ tests/
 ├── test_monte_carlo.py    33 tests — LHS sampling, sensitivity
 ├── test_cybersecurity.py  37 tests — audit chain, STRIDE coverage
 ├── test_visualization.py  34 tests — project structure, figure generation
-└── test_measured.py        4 tests — published data and hold-out criterion
+└── test_measured.py        6 tests — published data and hold-out criterion
 validation/measured/       Published creep data, comparison script and figure
 docs/
 └── equations.html         Rendered (MathJax) governing-equations reference

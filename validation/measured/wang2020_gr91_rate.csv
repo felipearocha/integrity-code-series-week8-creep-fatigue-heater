@@ -1,0 +1,7 @@
+# Source: Y. Wang, W. Zhang, Y. C. Lim, Y. Wang, Z. Feng (2020), "Microstructure and Mechanical Properties of
+# Intercritically Treated Grade 91 Steel", Materials 13(18):3985. DOI: 10.3390/ma13183985. Licence: CC BY 4.0.
+# Table 2, base metal (BM) column only; the intercritically treated specimens are not base metal.
+# Normalized 1100 C, tempered 760 C. Table 1: 0.061 C, low for Grade 91. The test was stopped at 170 h without
+# rupture, so only the minimum creep rate is used.
+material,condition,T_C,stress_MPa,min_rate_pct_per_h
+BM,virgin,650,100,0.0013
